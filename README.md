@@ -15,6 +15,15 @@ Los pagos están en `servidor/`, preparados pero sin conectar: por ahora la pág
 - `.github/workflows/publicar.yml`: con cada cambio en `main`, descarga el mapa, prepara los datos y publica la web en la rama `gh-pages`.
   También se puede lanzar a mano desde la pestaña Actions para actualizar el mapa.
 
+## Añadir una ciudad
+
+1. Copiar una ficha en `web/ciudades.js` y cambiar sus datos, con `"publicada": false`.
+2. En Actions, lanzar «Preparar mapa y publicar» con su nombre. Los datos quedan en la rama `pruebas`, sin tocar la web.
+3. Probarla, y si va bien poner `"publicada": true`. La web añade sola el selector de ciudad.
+
+Las ciudades ya hechas no se repiten en cada publicación: solo si cambian las reglas o pasan 30 días.
+El mapa de calles y parques es OpenStreetMap en todo el mundo. La foto aérea cambia por país, y el filtro de árboles solo está comprobado en España.
+
 ## Qué se considera transitable a pie
 
 Entra: calles, plazas, aceras, paseos, sendas, caminos y escaleras.
@@ -26,7 +35,7 @@ El mapa lo mantienen voluntarios: reduce mucho el riesgo, pero no lo garantiza. 
 
 - Autorización de la Fundación CRIS para usar su nombre. La página es un prototipo y pide a los buscadores que no la indexen.
 - Probar los GPX en relojes reales.
-- Ampliar a otras zonas. Canarias necesita otro huso (UTM 28N).
+- Abrir más ciudades y traducir la web al idioma de cada una.
 - Pagos de empresas y alojamiento: GitHub Pages no admite tiendas ni webs con fin comercial.
 
 Datos: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.

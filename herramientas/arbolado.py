@@ -1,15 +1,16 @@
-"""Mira la foto aérea (PNOA, Instituto Geográfico Nacional) de cada espacio abierto y descarta los arbolados.
+"""Mira la foto aérea de cada espacio abierto y descarta los arbolados.
 Añade a cada sitio de explanadas.json el % cubierto por árboles y arbustos (-1 = no se pudo mirar).
-Uso: python arbolado.py web/datos [memoria.json]   La memoria evita volver a pedir fotos ya vistas."""
+El límite está medido con las fotos de España: antes de usarlo en otro país hay que comprobarlo, porque el césped regado es casi tan oscuro como un árbol.
+Uso: python arbolado.py web/datos/ciudad 25830 url_wms capa [memoria.json]   La memoria evita volver a pedir fotos ya vistas."""
 import sys, json, io, os, time, urllib.request, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-D = sys.argv[1]; MEM = sys.argv[2] if len(sys.argv) > 2 else ''; TOPE = 22; t0 = time.time()
+D, EPSG, URL, CAPA = sys.argv[1:5]; MEM = sys.argv[5] if len(sys.argv) > 5 else ''; TOPE = 22; t0 = time.time()
 E = json.load(open(f'{D}/explanadas.json')); mem = json.load(open(MEM)) if MEM and os.path.exists(MEM) else {}
 def mira(e):
     x, y, m = e[:3]; k = f'{x}_{y}_{m}'
     if mem.get(k, -1) >= 0: return k, mem[k]
-    n = max(40, m); u = f'https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:25830&BBOX={x-m},{y-m},{x+m},{y+m}&WIDTH={n}&HEIGHT={n}&FORMAT=image/jpeg'
+    n = max(40, m); u = f'{URL}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={CAPA}&STYLES=&CRS=EPSG:{EPSG}&BBOX={x-m},{y-m},{x+m},{y+m}&WIDTH={n}&HEIGHT={n}&FORMAT=image/jpeg'
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'run-your-words (github.com/Manufisio/run-your-words)'}), timeout=25) as r: a = np.asarray(Image.open(io.BytesIO(r.read())).convert('RGB'), float)

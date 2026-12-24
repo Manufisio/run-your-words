@@ -3,6 +3,7 @@
 // 3) Entrega el mapa en la web y lo envía por correo. El dinero va a la cuenta de Stripe de CRIS: aquí no pasa nada.
 import Motor from '../web/motor.js';
 import Seguir from '../web/guia.js';
+import Ciudades from '../web/ciudades.js';
 
 const PALABRAS = { 'CRIS CONTRA EL CANCER': 'CRIS CONTRA EL CÁNCER', CRIS: 'CRIS', CONTRA: 'CONTRA', EL: 'EL', CANCER: 'CÁNCER' };
 const MIN = 5, MAX = 3000, DIAS = 60 * 60 * 24 * 60;
@@ -12,7 +13,7 @@ const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a &
 const tx = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 function recorrido(r, palabra) {
   if (!Array.isArray(r?.ruta) || r.ruta.length < 5 || r.ruta.length > 3000) return null;
-  if (!r.ruta.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && Math.abs(p[0]) < 1.2e6 && p[1] > 3.9e6 && p[1] < 4.95e6)) return null;
+  if (!r.ruta.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] > 1e5 && p[0] < 9e5 && p[1] > 0 && p[1] < 1e7)) return null;
   const m = Motor.largo(r.ruta); if (m < 200 || m > 40000) return null;
   return { ruta: r.ruta, metros: Math.round(m), leg: num(r.leg, 0, 1) ? r.leg : 1, peor: num(r.peor, 0, 1) ? r.peor : 1, alto: num(r.alto, 1, 5000) ? r.alto : 100, lejos: num(r.lejos, 0, 1e5) ? r.lejos : 0,
     ...(r.libre && { libre: palabra, sitio: tx(r.sitio, 80), lado: num(r.lado, 1, 9999) ? r.lado : 100, verde: num(r.verde, 0, 100) ? r.verde : -1, mano: r.mano === true }),
@@ -25,7 +26,7 @@ function valida(b) {
   if (!Number.isInteger(b.importe) || b.importe < MIN || b.importe > MAX) return 'importe';
   if (!Array.isArray(b.recorridos) || !b.recorridos.length || b.recorridos.length > 4) return 'ruta';
   const recorridos = b.recorridos.map(r => recorrido(r, palabra)); if (recorridos.includes(null)) return 'ruta';
-  return { palabra, importe: b.importe, zona: tx(b.zona, 80), recorridos };
+  const c = Ciudades.de(b.ciudad) || Ciudades.LISTA[0]; return { ciudad: c.id, palabra, importe: b.importe, zona: tx(b.zona, 80), recorridos };
 }
 const stripe = (env, ruta, datos) => fetch('https://api.stripe.com/v1/' + ruta, { method: datos ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + env.STRIPE_CLAVE, ...(datos && { 'content-type': 'application/x-www-form-urlencoded' }) }, body: datos && new URLSearchParams(datos).toString() });
 
@@ -69,11 +70,11 @@ async function aviso(req, env) {
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(e.type) || s?.payment_status !== 'paid' || s.metadata?.campana !== 'run-your-words') return new Response('ok');
   const clave = 'enviado:' + s.id; if (await env.MAPAS.get(clave)) return new Response('ok');
   const crudo = await env.MAPAS.get('mapa:' + s.metadata.mapa), para = s.customer_details?.email; if (!crudo || !para) { console.log('sin mapa o correo', s.id); return new Response('ok'); }
-  const d = JSON.parse(crudo), p = PALABRAS[d.palabra], gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
+  const d = JSON.parse(crudo), c = Ciudades.de(d.ciudad) || Ciudades.LISTA[0], p = PALABRAS[d.palabra]; Motor.huso(c.epsg); const gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
   const km = (d.recorridos[0].metros / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.CORREO_CLAVE, 'content-type': 'application/json', 'idempotency-key': s.id }, body: JSON.stringify({
     from: env.CORREO_DE, to: [para], subject: `Tu mapa para correr ${p}`,
-    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos tu mapa, ${p}: ${km} km de un solo trazo.\n\nPara seguirlo con la flecha en el móvil, abre este enlace allí:\n${new URL('../guia.html', env.SITIO)}#t=${encodeURIComponent(d.palabra)}&r=${Seguir.mete(d.recorridos[0].ruta)}\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nDurante 60 días puedes verlo en el mapa y descargar los otros sitios aquí:\n${env.SITIO}?pago=${s.id}\n`,
+    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos tu mapa, ${p}: ${km} km de un solo trazo.\n\nPara seguirlo con la flecha en el móvil, abre este enlace allí:\n${new URL('../guia.html', env.SITIO)}#t=${encodeURIComponent(d.palabra)}&r=${Seguir.mete(d.recorridos[0].ruta)}&c=${c.id}\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nDurante 60 días puedes verlo en el mapa y descargar los otros sitios aquí:\n${env.SITIO}?pago=${s.id}\n`,
     attachments: [{ filename: d.palabra.toLowerCase().replace(/ /g, '-') + '.gpx', content: btoa(bin) }] }) });
   if (!r.ok) { console.log('correo', r.status); return new Response('correo', { status: 500 }); } // Stripe lo reintenta
   await env.MAPAS.put(clave, '1', { expirationTtl: DIAS }); return new Response('ok');

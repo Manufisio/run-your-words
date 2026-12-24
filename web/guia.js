@@ -33,7 +33,7 @@
   const nombra = g => { const a = Math.abs(g), l = g > 0 ? 'derecha' : 'izquierda'; return a > 155 ? 'media vuelta' : a > 110 ? 'giro cerrado a la ' + l : a > 55 ? 'gira a la ' + l : 'un poco a la ' + l; };
   // Recorrido dentro de un enlace: diferencias en metros, en base 36.
   const mete = ruta => ruta.map(([x, y], i) => i ? [x - ruta[i - 1][0], y - ruta[i - 1][1]] : [x, y]).map(p => p.map(v => Math.round(v).toString(36)).join('_')).join('.');
-  const saca = t => { const r = []; for (const p of t.split('.')) { if (!/^-?[0-9a-z]{1,6}_-?[0-9a-z]{1,6}$/.test(p) || r.length > 6000) return null; const [a, b] = p.split('_').map(v => parseInt(v, 36)), u = r[r.length - 1]; r.push(u ? [u[0] + a, u[1] + b] : [a, b]); } return r.length > 1 && r.every(p => p[0] > 1e5 && p[0] < 9e5 && p[1] > 3e6 && p[1] < 6e6) ? r : null; };
+  const saca = t => { const r = []; for (const p of t.split('.')) { if (!/^-?[0-9a-z]{1,6}_-?[0-9a-z]{1,6}$/.test(p) || r.length > 6000) return null; const [a, b] = p.split('_').map(v => parseInt(v, 36)), u = r[r.length - 1]; r.push(u ? [u[0] + a, u[1] + b] : [a, b]); } return r.length > 1 && r.every(p => p[0] > 1e5 && p[0] < 9e5 && p[1] > 0 && p[1] < 1e7) ? r : null; };
   const M = { Guia, norma, nombra, mete, saca };
   if (typeof module !== 'undefined') module.exports = M; else raiz.Seguir = M;
 })(typeof self !== 'undefined' ? self : this);

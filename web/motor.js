@@ -1,5 +1,5 @@
 // Motor: convierte una palabra en un recorrido por calles reales.
-// Sin dependencias ni servicios externos. Coordenadas en metros (ETRS89 / UTM 30N, EPSG:25830).
+// Sin dependencias ni servicios externos. Coordenadas en metros (UTM; el huso lo pone cada ciudad con Motor.huso, y por defecto es el 30 norte).
 (function (raiz) {
   // Letras de un solo trazo: [ancho, puntos]. x: 0..1, y: 0 (suelo)..1 (techo). Varias formas por letra.
   // Cada una es un paseo cerrado que sale y vuelve a su pie. Del pie baja a la línea del subrayado,
@@ -30,10 +30,24 @@
     W: [[1,[0.25,0,0,1,0.25,0,0.5,0.6,0.75,0,1,1,0.75,0,0.5,0.6,0.25,0]],[0.9,[0.5,0,0,0,0,1,0,0,0.5,0,0.5,1,0.5,0,1,0,1,1,1,0,0.5,0]]],
     X: [[0.65,[0,0,0.5,0.5,0,1,0.5,0.5,1,1,0.5,0.5,1,0,0.5,0.5,0,0]]],
     Y: [[0.7,[0.5,0,0.5,0.5,0,1,0.5,0.5,1,1,0.5,0.5,0.5,0]],[0.65,[0.5,0,0.5,0.5,0,0.5,0,1,0,0.5,0.5,0.5,1,0.5,1,1,1,0.5,0.5,0.5,0.5,0]]],
-    Z: [[0.62,[0.5,0,1,0,0.5,0,0,0,1,1,0,1,1,1,0,0,0.5,0]]]
+    Z: [[0.62,[0.5,0,1,0,0.5,0,0,0,1,1,0,1,1,1,0,0,0.5,0]]],
+    // La Ñ es una N con su raya encima, unida por la derecha para no levantar el trazo. Es la única que sube de 1.
+    'Ñ': [[0.65,[0,0,0,1,1,0,1,1,0.78,1.28,1,1.28,0,1.28,0.78,1.28,1,1,1,0,0,1,0,0]],[0.62,[0,0,0,1,1,1,0.78,1.28,1,1.28,0,1.28,0.78,1.28,1,1,1,0,1,1,0,1,0,0]]],
+    0: [[0.5,[0.5,0,0,0,0,1,1,1,1,0,0.5,0]]],
+    1: [[0.4,[1,0,1,1,0,0.68,1,1,1,0]]],
+    2: [[0.6,[0.5,0,1,0,0.5,0,0,0,0,0.5,1,0.5,1,1,0,1,1,1,1,0.5,0,0.5,0,0,0.5,0]]],
+    3: [[0.6,[0.5,0,0,0,1,0,1,0.5,0.2,0.5,1,0.5,1,1,0,1,1,1,1,0,0.5,0]]],
+    4: [[0.62,[1,0,1,0.4,0,0.4,0,1,0,0.4,1,0.4,1,1,1,0]]],
+    5: [[0.6,[0.5,0,0,0,0.65,0,1,0.16,1,0.4,0.65,0.56,0,0.56,0,1,1,1,0,1,0,0.56,0.65,0.56,1,0.4,1,0.16,0.65,0,0.5,0]]],
+    6: [[0.6,[0.5,0,0,0,0,1,1,1,0,1,0,0.52,1,0.52,1,0,0.5,0]]],
+    7: [[0.6,[0.3,0,1,1,0,1,1,1,0.3,0]]],
+    8: [[0.6,[0.5,0,0,0,0,0.5,0,1,1,1,1,0.5,0,0.5,1,0.5,1,0,0.5,0]]],
+    9: [[0.6,[0.5,0,0,0,1,0,1,1,0,1,0,0.48,1,0.48,1,0,0.5,0]]]
   };
   const CUADRO = 8000; // lado en metros de cada archivo de calles
-  const limpia = t => t.toUpperCase().normalize('NFD').replace(/[^A-Z ]/g, '').replace(/ +/g, ' ').trim();
+  const RARAS = { 'Ø': 'O', 'Æ': 'AE', 'Œ': 'OE', 'Ł': 'L', 'Đ': 'D', 'Ð': 'D', 'Þ': 'TH', 'ẞ': 'SS', 'İ': 'I', '&': ' Y ' };
+  // Quedan las letras de la A a la Z, la Ñ y los números. Las tildes se quitan y las letras de otros idiomas se acercan.
+  const limpia = t => t.toUpperCase().normalize('NFC').replace(/[ØÆŒŁĐÐÞẞİ&]/g, c => RARAS[c]).replace(/Ñ/g, '\u0001').normalize('NFD').replace(/\u0001/g, 'Ñ').replace(/[^A-ZÑ0-9 ]/g, '').replace(/ +/g, ' ').trim();
 
   const HUECO = .5, ESP = .5, PIE = .45;
   const pares = p => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
@@ -161,7 +175,7 @@
   // Red pequeña entrenada con tipografías y letras deformadas (herramientas/entrenar_lector.py).
   function preparaLector(j) {
     const u = q => { const b = typeof atob === 'function' ? atob(q.d) : Buffer.from(q.d, 'base64').toString('binary'), f = new Float32Array(b.length); for (let i = 0; i < b.length; i++) f[i] = ((b.charCodeAt(i) << 24) >> 24) * q.e; return f; };
-    return { n: j.n, h: j.h, esc: j.esc, piso: j.piso, w1: u(j.w1), b1: j.b1, w2: u(j.w2), b2: j.b2, im: new Float32Array(j.n * j.n) };
+    return { n: j.n, h: j.h, esc: j.esc, piso: j.piso, w1: u(j.w1), b1: j.b1, w2: u(j.w2), b2: j.b2, im: new Float32Array(j.n * j.n), ab: j.ab || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', otro: j.otro && preparaLector(j.otro) };
   }
   // segs: [x0,y0,x1,y1,...] en alturas de letra, con el centro en x=0 y el suelo en y=0.
   function lee(Q, segs) {
@@ -175,7 +189,8 @@
     const K = Q.b2.length, z = new Float32Array(K); for (let j = 0; j < h; j++) { const v = a[j] + Q.b1[j]; if (v > 0) for (let k = 0; k < K; k++) z[k] += v * Q.w2[j * K + k]; }
     let m = -1e9; for (let k = 0; k < K; k++) { z[k] += Q.b2[k]; if (z[k] > m) m = z[k]; } let s = 0; for (let k = 0; k < K; k++) s += z[k] = Math.exp(z[k] - m); for (let k = 0; k < K; k++) z[k] /= s; return z;
   }
-  const seLee = (Q, segs, c) => lee(Q, segs)[c.charCodeAt(0) - 65];
+  // Los números y la Ñ tienen su propio lector, para no confundir el de las letras (el 5 y la S, el 0 y la O).
+  const seLee = (Q, segs, c) => { const i = Q.ab.indexOf(c); return i >= 0 ? lee(Q, segs)[i] : Q.otro ? seLee(Q.otro, segs, c) : 1; };
 
   // ---------- Búsqueda en el mapa ----------
   const ANCHOS = [.8, 1, 1.2, 1.4];
@@ -263,22 +278,23 @@
   // ---------- Frase en varias líneas ----------
   // Se corre en zigzag: una línea hacia la derecha y la siguiente hacia la izquierda, unidas por un lado.
   // Así toda la frase es un solo trazo. Cada letra es un paseo cerrado, y por eso da igual el sentido.
+  const alza = l => l.includes('Ñ') ? .3 : 0; // sitio de más para la raya de la Ñ
   const lineas = texto => limpia(texto).split(' ');
   const LIB = { hueco: .42, pie: .3, aire: .35 }; // en espacio abierto se puede apretar más
   const anchoLinea = (l, hu) => { let x = 0; for (const c of l) x += c === ' ' ? ESP : LETRAS[c][0][0] + hu; return x - hu; };
   // Reparte las palabras en líneas para que el conjunto sea lo más cuadrado posible.
   function parte(texto) {
     const W = lineas(texto), n = W.length; if (n > 12) return W; let mj = null;
-    for (let m = 0; m < 1 << (n - 1); m++) { const L = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) L.push(W[i]); else L[L.length - 1] += ' ' + W[i]; const lado = Math.max(...L.map(l => anchoLinea(l, LIB.hueco)), 1 + LIB.pie + (L.length - 1) * (1 + LIB.pie + LIB.aire)) + .01 * L.length; if (!mj || lado < mj.lado) mj = { lado, L }; }
+    for (let m = 0; m < 1 << (n - 1); m++) { const L = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) L.push(W[i]); else L[L.length - 1] += ' ' + W[i]; const lado = Math.max(...L.map(l => anchoLinea(l, LIB.hueco)), 1 + LIB.pie + (L.length - 1) * (1 + LIB.pie + LIB.aire) + L.reduce((s, l) => s + alza(l), 0)) + .01 * L.length; if (!mj || lado < mj.lado) mj = { lado, L }; }
     return mj.L;
   }
   function disenaFrase(texto, F = lineas(texto), o = { hueco: HUECO, pie: PIE, aire: .4 }) {
-    const an = F.map(f => anchoLinea(f, o.hueco)), An = Math.max(...an), D = 1 + o.pie + o.aire, r = [], total = F.join('').replace(/ /g, '').length; let hechas = 0;
+    const an = F.map(f => anchoLinea(f, o.hueco)), An = Math.max(...an), D = 1 + o.pie + o.aire, r = [], total = F.join('').replace(/ /g, '').length; let hechas = 0, y = 0;
     F.forEach((f, i) => {
-      const y = -i * D, der = i % 2 === 0, L = []; let x = (An - an[i]) / 2;
+      const der = i % 2 === 0, L = []; let x = (An - an[i]) / 2;
       for (const c of f) { if (c === ' ') { x += ESP; continue; } const [w, p] = LETRAS[c][0]; L.push(pares(p).map(q => [x + q[0] * w, q[1]])); x += w + o.hueco; }
       for (let k = 0; k < L.length; k++) { const P = paseo(L[der ? k : L.length - 1 - k], o.pie, !hechas, ++hechas === total); r.push(...P.map(q => [q[0], q[1] + y])); }
-      if (i < F.length - 1) { const X = der ? An + .4 : -.4; r.push([X, y - o.pie], [X, y - D - o.pie]); }
+      if (i < F.length - 1) { const X = der ? An + .4 : -.4; r.push([X, y - o.pie]); y -= D + alza(F[i + 1]); r.push([X, y - o.pie]); }
     });
     const X = r.map(p => p[0]), Y = r.map(p => p[1]); return { pts: r, lineas: F, ancho: An, x0: Math.min(...X), x1: Math.max(...X), arriba: Math.max(...Y), abajo: Math.min(...Y) };
   }
@@ -307,18 +323,19 @@
 
   // UTM 30N (GRS80) -> lon/lat y vuelta
   const A = 6378137, FF = 1 / 298.257222101, E2 = FF * (2 - FF), K0 = .9996, EP = E2 / (1 - E2);
+  let LON0 = -3, NORTE0 = 0; const huso = epsg => { const z = epsg % 100; LON0 = z * 6 - 183; NORTE0 = Math.floor(epsg / 100) === 327 ? 1e7 : 0; };
   function aLonLat(x, y) {
-    x -= 5e5; const M = y / K0, mu = M / (A * (1 - E2 / 4 - 3 * E2 ** 2 / 64 - 5 * E2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - E2)) / (1 + Math.sqrt(1 - E2));
+    x -= 5e5; y -= NORTE0; const M = y / K0, mu = M / (A * (1 - E2 / 4 - 3 * E2 ** 2 / 64 - 5 * E2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - E2)) / (1 + Math.sqrt(1 - E2));
     const f = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + 151 * e1 ** 3 / 96 * Math.sin(6 * mu) + 1097 * e1 ** 4 / 512 * Math.sin(8 * mu);
     const s = Math.sin(f), c = Math.cos(f), t = Math.tan(f) ** 2, C1 = EP * c * c, N = A / Math.sqrt(1 - E2 * s * s), Rr = A * (1 - E2) / (1 - E2 * s * s) ** 1.5, D = x / (N * K0);
     const la = f - N * Math.tan(f) / Rr * (D * D / 2 - (5 + 3 * t + 10 * C1 - 4 * C1 ** 2 - 9 * EP) * D ** 4 / 24 + (61 + 90 * t + 298 * C1 + 45 * t * t - 252 * EP - 3 * C1 ** 2) * D ** 6 / 720);
     const lo = (D - (1 + 2 * t + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * t - 3 * C1 ** 2 + 8 * EP + 24 * t * t) * D ** 5 / 120) / c;
-    return [lo * 180 / Math.PI - 3, la * 180 / Math.PI];
+    return [lo * 180 / Math.PI + LON0, la * 180 / Math.PI];
   }
   function aUTM(lon, lat) {
-    const f = lat * Math.PI / 180, l = (lon + 3) * Math.PI / 180, s = Math.sin(f), c = Math.cos(f), N = A / Math.sqrt(1 - E2 * s * s), T = Math.tan(f) ** 2, C1 = EP * c * c, a = l * c;
+    const f = lat * Math.PI / 180, l = (lon - LON0) * Math.PI / 180, s = Math.sin(f), c = Math.cos(f), N = A / Math.sqrt(1 - E2 * s * s), T = Math.tan(f) ** 2, C1 = EP * c * c, a = l * c;
     const M = A * ((1 - E2 / 4 - 3 * E2 ** 2 / 64 - 5 * E2 ** 3 / 256) * f - (3 * E2 / 8 + 3 * E2 ** 2 / 32 + 45 * E2 ** 3 / 1024) * Math.sin(2 * f) + (15 * E2 ** 2 / 256 + 45 * E2 ** 3 / 1024) * Math.sin(4 * f) - 35 * E2 ** 3 / 3072 * Math.sin(6 * f));
-    return [5e5 + K0 * N * (a + (1 - T + C1) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C1 - 58 * EP) * a ** 5 / 120), K0 * (M + N * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C1 + 4 * C1 ** 2) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C1 - 330 * EP) * a ** 6 / 720))];
+    return [5e5 + K0 * N * (a + (1 - T + C1) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C1 - 58 * EP) * a ** 5 / 120), NORTE0 + K0 * (M + N * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C1 + 4 * C1 ** 2) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C1 - 330 * EP) * a ** 6 / 720))];
   }
   function gpx(ruta, nombre) {
     const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), P = [];
@@ -329,6 +346,6 @@
     return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Run Your Words (prototipo)" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>' + esc(nombre) + '</name></metadata>\n<trk><name>' + esc(nombre) + '</name><type>running</type><trkseg>\n' +
       P.map(p => { const [o, a] = aLonLat(...p); return `<trkpt lat="${a.toFixed(6)}" lon="${o.toFixed(6)}"></trkpt>`; }).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
   }
-  const M = { abierto, parte, disenaFrase, CUADRO, LETRAS, preparaLector, lee, limpia, disena, largoUnidad, red, busca, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
+  const M = { huso, abierto, parte, disenaFrase, CUADRO, LETRAS, preparaLector, lee, limpia, disena, largoUnidad, red, busca, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
   if (typeof module !== 'undefined') module.exports = M; else raiz.Motor = M;
 })(typeof self !== 'undefined' ? self : this);

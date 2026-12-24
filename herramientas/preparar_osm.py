@@ -1,6 +1,6 @@
 """Convierte un extracto de OpenStreetMap (.osm.pbf) en la red a pie que usa la web.
 
-Uso: python preparar_osm.py madrid.osm.pbf web/datos [--unir]
+Uso: python preparar_osm.py ciudad.osm.pbf web/datos/ciudad --epsg 25830 [--unir]
 
 Solo entra lo que se puede hacer andando según las etiquetas de OpenStreetMap:
   0 = calle, plaza o vía urbana
@@ -38,8 +38,8 @@ def clase(t):
     if h == 'service':
         return None if t.get('service') in ('driveway', 'parking_aisle', 'drive-through', 'emergency_access', 'bus', 'slipway') else 2
     if h.split('_')[0] in ('primary', 'secondary', 'tertiary', 'unclassified'):
-        try: v = int(t.get('maxspeed', '0').split()[0])
-        except ValueError: v = 0
+        try: v = t.get('maxspeed', '0').split(); v = int(v[0]) * (1.6 if 'mph' in v[1:] else 1)
+        except (ValueError, IndexError): v = 0
         if con: return 0
         if v >= 70 or (sin and v >= 60): return None
         if sin: return 1
@@ -50,7 +50,7 @@ LUGARES = {'city': 0, 'town': 1, 'suburb': 2, 'village': 2, 'quarter': 3, 'neigh
 
 def main():
     pbf, out = sys.argv[1:3]; unir = '--unir' in sys.argv; t0 = time.time(); os.makedirs(out, exist_ok=True)
-    tr = Transformer.from_crs(4326, 25830, always_xy=True)
+    tr = Transformer.from_crs(4326, int(sys.argv[sys.argv.index('--epsg') + 1]), always_xy=True)
     ways, aux, sitios = [], set(), []
     fp = osmium.FileProcessor(pbf).with_locations().with_filter(osmium.filter.KeyFilter('highway', 'place'))
     for o in fp:

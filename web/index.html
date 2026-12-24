@@ -85,6 +85,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;disp
 <section id="taller" class="tool" aria-label="Generador de recorridos"><div class="panel">
 <div id="cajaPalabra"><label for="palabra">Tu palabra o frase</label><input type="text" id="palabra" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="CASATE"></div>
 <div id="cajaCris" hidden><span class="et">Qué quieres correr</span><div class="chips" id="chips"></div></div>
+<div id="cajaCiudad" hidden><label for="ciudad">Ciudad</label><select id="ciudad"></select></div>
 <div class="zona"><label for="zona">Barrio, municipio o calle</label><input type="text" id="zona" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista" value="Barrio de Salamanca"><div class="lista" id="lista" role="listbox" hidden></div><button class="yo" id="yo">Usar mi ubicación</button></div>
 <div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="true" data-m="red">Calles y caminos</button><button aria-pressed="false" data-m="libre">Parque o explanada</button></div></div>
 <div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="24" step="1" value="10"><p class="pq" id="consejo"></p></div>
@@ -134,12 +135,16 @@ footer{padding:26px max(5vw,16px) 34px}footer p{font-size:15px;max-width:90ch;ma
 </div></div></section>
 <section class="ojo band"><div class="in"><h2>Antes de salir</h2><ul><li>Mira el recorrido entero. El mapa evita autovías, pasos prohibidos y fincas privadas marcadas, pero no sabe de obras, de horarios de parques ni de todas las urbanizaciones cerradas.</li><li>Fiabilidad alta quiere decir que los mapas y la foto aérea coinciden, no que alguien haya ido a verlo.</li><li>Si avisa de un tramo de carretera sin datos de acera, compruébalo antes o elige otra colocación.</li><li>Respeta semáforos y pasos de peatones. Aquí no hay prisa.</li><li>En parque o explanada, ve despacio y pon el reloj a grabar cada segundo. El GPS falla unos metros y las letras son pequeñas.</li><li>Es un solo trazo: empieza a grabar en la salida y no cortes hasta la última letra. La línea de abajo une las letras.</li><li>Puedes parar en un semáforo. Lo que estropea el dibujo es moverte con el reloj en pausa, porque luego traza una recta.</li><li>La salida y la meta no coinciden. Piensa cómo vuelves.</li><li>Si publicas el mapa, no empieces en la puerta de tu casa.</li></ul></div></section>
 </main>
-<footer class="pista"><p>Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero. «Run Your Words» es un nombre provisional.</p><p>Zona cubierta en esta versión: Comunidad de Madrid. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
+<footer class="pista"><p>Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero. «Run Your Words» es un nombre provisional.</p><p>Zona cubierta en esta versión: <span id="zonaCubierta">Comunidad de Madrid</span>. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
 
-<script src="motor.js"></script><script src="guia.js"></script>
+<script src="ciudades.js"></script><script src="motor.js"></script><script src="guia.js"></script>
 <script>{
 const $ = i => document.getElementById(i), nf = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
-let LUG = [{ n: 'Barrio de Salamanca', x: 442234, y: 475374 + 4000000 }];
+// Ciudad: la del enlace (?ciudad=), la última elegida o la primera de la lista.
+const recuerda = f => { try { return f(localStorage); } catch { return null; } };
+const CIU = Ciudades.de(new URLSearchParams(location.search).get('ciudad')) || Ciudades.LISTA.find(c => c.publicada && c.id === recuerda(l => l.getItem('ryw-ciudad'))) || Ciudades.LISTA[0], DAT = `datos/${CIU.id}/`; Motor.huso(CIU.epsg);
+const vaA = id => { recuerda(l => l.setItem('ryw-ciudad', id)); const u = new URL(location.href); u.searchParams.set('ciudad', id); location.href = u; };
+let LUG = [{ n: CIU.inicio.n, ...(([x, y]) => ({ x: Math.round(x), y: Math.round(y) }))(Motor.aUTM(CIU.inicio.lon, CIU.inicio.lat)) }];
 const CRIS = [['CRIS', 'cris'], ['CONTRA', 'contra'], ['EL', 'el'], ['CÁNCER', 'cancer']];
 const FRASE = 'CRIS CONTRA EL CÁNCER', LETRA = 45; // altura de letra recomendada en espacio abierto, en metros
 let huecos = [], indice = [], calles = null, EJ = {}, rutas = [], sel = 0, zona = LUG[0], vista = 'mensaje', palabraRuta = '', deseo = null, pedido = 0, tr = null, foto = false, anim = 1, modo = 'red';
@@ -162,7 +167,7 @@ function cargaCeldas() {
   const r = Motor.CUADRO, a = W / 2 / V.s, b = H / 2 / V.s; if (a > 14000) return;
   for (let i = Math.floor((V.x - a) / r); i <= (V.x + a) / r; i++) for (let j = Math.floor((V.y - b) / r); j <= (V.y + b) / r; j++) {
     const k = i + '_' + j; if (celdas.has(k) || !indice.includes(k)) continue; celdas.set(k, null);
-    fetch('datos/' + k + '.json').then(z => z.json()).then(q => { celdas.set(k, q.e.map(e => { let x = e[2] + i * r, y = e[3] + j * r; const p = [x, y]; for (let u = 4; u < e.length; u += 2) { x += e[u]; y += e[u + 1]; p.push(x, y); } return { t: e[0], n: q.n[e[1]], p }; })); if (modo === 'libre') avisa(); pide(); }).catch(() => celdas.delete(k));
+    fetch(DAT + k + '.json').then(z => z.json()).then(q => { celdas.set(k, q.e.map(e => { let x = e[2] + i * r, y = e[3] + j * r; const p = [x, y]; for (let u = 4; u < e.length; u += 2) { x += e[u]; y += e[u + 1]; p.push(x, y); } return { t: e[0], n: q.n[e[1]], p }; })); if (modo === 'libre') avisa(); pide(); }).catch(() => celdas.delete(k));
   }
 }
 // Lo que se sabe de cada casilla de 10 m: 0 sin datos, 1 abierto, 2 bloqueado, 3 arbolado, 4 calle.
@@ -171,7 +176,7 @@ function cargaZonas(x0, y0, x1, y1) {
   const L = Motor.CUADRO; for (let i = Math.floor(x0 / L); i <= x1 / L; i++) for (let j = Math.floor(y0 / L); j <= y1 / L; j++) {
     const k = i + '_' + j; if (zonas.has(k) || !indice.includes(k)) continue; zonas.set(k, null); const im = new Image;
     im.onload = () => { const n = im.width, k2 = document.createElement('canvas'); k2.width = k2.height = n; const g = k2.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, n, n), a = new Uint8Array(n * n); for (let u = 0; u < a.length; u++) { const v = a[u] = Math.round(D.data[u * 4] / 50), c = TIN[v] || [0, 0, 0, 0]; for (let w = 0; w < 4; w++) D.data[u * 4 + w] = c[w]; } g.putImageData(D, 0, 0); zonas.set(k, { n, a, im: k2 }); if (modo === 'libre' && rutas[sel]) avisa(); pide(); };
-    im.onerror = () => { zonas.set(k, { n: 0 }); if (modo === 'libre' && rutas[sel]) avisa(); }; im.src = 'datos/zonas_' + k + '.png'; } }
+    im.onerror = () => { zonas.set(k, { n: 0 }); if (modo === 'libre' && rutas[sel]) avisa(); }; im.src = DAT + 'zonas_' + k + '.png'; } }
 function terreno(ruta) { // reparto de los metros del recorrido según el terreno; null mientras carga
   const L = Motor.CUADRO, t = [0, 0, 0, 0, 0]; let n = 0; const X = ruta.map(p => p[0]), Y = ruta.map(p => p[1]); cargaZonas(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y));
   for (let i = 1; i < ruta.length; i++) { const [a, b] = ruta[i - 1], [c, d] = ruta[i], m = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 5)); for (let u = 0; u < m; u++) { const x = a + (c - a) * u / m, y = b + (d - b) * u / m, k = Math.floor(x / L) + '_' + Math.floor(y / L), z = zonas.get(k); n++; if (!z) { if (indice.includes(k)) return null; t[2]++; continue; } if (!z.n) { t[0]++; continue; } const f = L / z.n; t[z.a[Math.floor((L - 1e-6 - (y - Math.floor(y / L) * L)) / f) * z.n + Math.floor((x - Math.floor(x / L) * L) / f)]]++; } }
@@ -192,7 +197,7 @@ function pinta() {
       if (V.s > .35 && e.n) { const n = p.length, L = Math.hypot(p[n - 2] - p[0], p[n - 1] - p[1]) * V.s, o = rot.get(e.n); if (!o || L > o.L) rot.set(e.n, { L, p }); } }
     cx.stroke(); cx.lineWidth = Math.max(.7, Math.min(3, 3 * V.s)); cx.beginPath(); for (const p of sendas) for (let u = 0; u < p.length; u += 2) cx[u ? 'lineTo' : 'moveTo']((p[u] - V.x) * V.s + W / 2, H / 2 - (p[u + 1] - V.y) * V.s); cx.stroke(); }
   if (!f && V.s > .35) { cx.font = '500 13px Barlow,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const pu = [];
-    for (const [n, o] of [...rot].sort((a, b) => b[1].L - a[1].L)) { const t = titulo(n).replace(/^(Calle|Avenida|Paseo|Plaza|Carretera) (de los |de las |de la |del |de )?/, ''), w = cx.measureText(t).width; if (o.L < w + 6) continue; const p = o.p, m = p.length, [ax, ay] = P([p[0], p[1]]), [bx, by] = P([p[m - 2], p[m - 1]]), x = (ax + bx) / 2, y = (ay + by) / 2; if (x < 0 || y < 0 || x > W || y > H || pu.some(q => Math.hypot(q[0] - x, q[1] - y) < 46)) continue; pu.push([x, y]); let g = Math.atan2(by - ay, bx - ax); if (Math.abs(g) > Math.PI / 2) g += Math.PI; cx.save(); cx.translate(x, y); cx.rotate(g); cx.lineWidth = 4; cx.strokeStyle = color('--mapa'); cx.strokeText(t, 0, 0); cx.fillStyle = color('--sub'); cx.fillText(t, 0, 0); cx.restore(); } }
+    for (const [n, o] of [...rot].sort((a, b) => b[1].L - a[1].L)) { const t = titulo(n).replace(/^(Calle|Avenida|Paseo|Plaza|Carretera|Carrer|Avinguda|Passeig|Plaça|Rue|Avenue|Boulevard|Via|Viale|Piazza) (de los |de las |de la |del |des |du |de |dels |della |dei |di )?/, ''), w = cx.measureText(t).width; if (o.L < w + 6) continue; const p = o.p, m = p.length, [ax, ay] = P([p[0], p[1]]), [bx, by] = P([p[m - 2], p[m - 1]]), x = (ax + bx) / 2, y = (ay + by) / 2; if (x < 0 || y < 0 || x > W || y > H || pu.some(q => Math.hypot(q[0] - x, q[1] - y) < 46)) continue; pu.push([x, y]); let g = Math.atan2(by - ay, bx - ax); if (Math.abs(g) > Math.PI / 2) g += Math.PI; cx.save(); cx.translate(x, y); cx.rotate(g); cx.lineWidth = 4; cx.strokeStyle = color('--mapa'); cx.strokeText(t, 0, 0); cx.fillStyle = color('--sub'); cx.fillText(t, 0, 0); cx.restore(); } }
   const r = rutas[sel]; if (r && tapado()) { // hueco que ocupa la palabra en la explanada
     const t = +$('giro').value * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), U = r.ruta.map(([x, y]) => [x * c + y * s, y * c - x * s]), X = U.map(p => p[0]), Y = U.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), d = Math.min(...Y), e = Math.max(...Y);
     cx.beginPath(); [[a, d], [b, d], [b, e], [a, e]].forEach(([u, v], i) => cx[i ? 'lineTo' : 'moveTo'](...P([u * c - v * s, u * s + v * c]))); cx.closePath(); cx.strokeStyle = f ? '#ff4b2b' : color('--linea'); cx.lineWidth = 5; cx.stroke();
@@ -205,7 +210,7 @@ function pinta() {
 function encuadra() { const r = rutas[sel]; if (!r || !W) return; const X = r.ruta.map(p => p[0]), Y = r.ruta.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), e = Math.max(...Y); const ex = tapado() ? 90 : 0; V.s = Math.min((W - 104) / (b - a), (H - 130 - ex) / (e - c)); V.x = (a + b) / 2 + 24 / V.s; V.y = (c + e) / 2 - ex / 2 / V.s; mueve(false); }
 function mueve(usuario = true) { V.s = Math.max(.02, Math.min(2.5, V.s)); cargaCeldas(); pide(); if (foto) pideFoto(); $('aqui').hidden = !(usuario && Math.hypot(V.x - zona.x, V.y - zona.y) > (modo === 'libre' ? 30 : 600)) || !cubre(V.x, V.y); }
 const cubre = (x, y) => indice.includes(Math.floor(x / Motor.CUADRO) + '_' + Math.floor(y / Motor.CUADRO));
-const urlFoto = (x0, y0, x1, y1, w, h) => `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:25830&BBOX=${x0},${y0},${x1},${y1}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg`;
+const urlFoto = (...a) => Ciudades.foto(CIU, ...a);
 function pideFoto() { clearTimeout(imgT); imgT = setTimeout(() => { const a = W / 2 / V.s, b = H / 2 / V.s, o = { x0: V.x - a, x1: V.x + a, y0: V.y - b, y1: V.y + b, i: new Image }; o.i.onload = () => { img = o; pide(); }; o.i.src = urlFoto(o.x0, o.y0, o.x1, o.y1, Math.round(W), Math.round(H)); }, 250); }
 new ResizeObserver(() => { const q = $('mapa').getBoundingClientRect(), pr = !W; if (!q.width) return; W = q.width; H = q.height; const d = devicePixelRatio || 1; cv.width = W * d; cv.height = H * d; encuadra(); if (pr) pide(); pide(); }).observe($('mapa'));
 { const pt = new Map(); let d0 = 0;
@@ -217,8 +222,8 @@ new ResizeObserver(() => { const q = $('mapa').getBoundingClientRect(), pr = !W;
   cv.addEventListener('wheel', e => { if (plantilla()) return; if (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) < 1) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); mueve(); }, { passive: false }); }
 function zoom(f, x = W / 2, y = H / 2) { const s = Math.max(.02, Math.min(2.5, V.s * f)), k = 1 / V.s - 1 / s; V.x += (x - W / 2) * k; V.y -= (y - H / 2) * k; V.s = s; }
 $('mas').onclick = () => { zoom(1.5); mueve(); }; $('menos').onclick = () => { zoom(1 / 1.5); mueve(); }; $('todo').onclick = encuadra;
-{ const t = new Image; t.onload = () => $('sat').hidden = false; t.src = urlFoto(441000, 4474000, 441200, 4474200, 16, 16); }
-$('sat').onclick = () => { foto = !foto; $('sat').setAttribute('aria-pressed', foto); $('sat').textContent = foto ? 'Plano' : 'Foto aérea'; $('atr').textContent = foto ? 'PNOA © Instituto Geográfico Nacional' : '© colaboradores de OpenStreetMap'; foto ? pideFoto() : pide(); };
+{ const t = new Image; t.onload = () => $('sat').hidden = false; if (CIU.foto) t.src = urlFoto(LUG[0].x, LUG[0].y, LUG[0].x + 200, LUG[0].y + 200, 16, 16); }
+$('sat').onclick = () => { foto = !foto; $('sat').setAttribute('aria-pressed', foto); $('sat').textContent = foto ? 'Plano' : 'Foto aérea'; $('atr').textContent = foto ? CIU.foto.autor : '© colaboradores de OpenStreetMap'; foto ? pideFoto() : pide(); };
 new MutationObserver(pide).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', pide);
 
 // ---------- resultado ----------
@@ -256,7 +261,7 @@ $('simula').onclick = () => abre(false);
 $('pagar').onclick = async () => {
   const r = rutas[sel]; if (!PAGO) { $('demo').hidden = false; $('simula').focus(); return; }
   $('pagar').disabled = true; $('notaPago').textContent = 'Abriendo la página de pago…';
-  try { const q = await fetch(PAGO + '/donar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ palabra: palabraRuta, importe, zona: $('zona').value, recorridos: [r, ...rutas.filter(o => o !== r)].slice(0, 4).map(o => ({ ...o, calles: (o.calles || []).slice(0, 1) })) }) }), d = await q.json(); if (!q.ok || !/^https:\/\/checkout\.stripe\.com\//.test(d.url)) throw 0; location.href = d.url; }
+  try { const q = await fetch(PAGO + '/donar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ciudad: CIU.id, palabra: palabraRuta, importe, zona: $('zona').value, recorridos: [r, ...rutas.filter(o => o !== r)].slice(0, 4).map(o => ({ ...o, calles: (o.calles || []).slice(0, 1) })) }) }), d = await q.json(); if (!q.ok || !/^https:\/\/checkout\.stripe\.com\//.test(d.url)) throw 0; location.href = d.url; }
   catch { candado(); $('notaPago').textContent = 'No se ha podido abrir el pago y no se te ha cobrado nada. Prueba otra vez en un momento.'; }
 };
 // Vuelta de la página de pago: solo se desbloquea si el servidor confirma con Stripe que está pagado.
@@ -311,7 +316,7 @@ function noCabe(T, km) {
 }
 const titulo = s => s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|El|Los|Y)(?= )/g, m => m.toLowerCase());
 function consejo() {
-  const T = Motor.limpia($('palabra').value), n = T.replace(/ /g, '').length; if (!n) { $('consejo').textContent = 'Usa letras de la A a la Z.'; return; }
+  const T = Motor.limpia($('palabra').value), n = T.replace(/ /g, '').length; if (!n) { $('consejo').textContent = 'Usa letras, números o la Ñ. Otros alfabetos todavía no se pueden dibujar.'; return; }
   const calle = Math.max(2, Math.round(Motor.largoUnidad(Motor.disena(T)) * .31)), larga = calle > 24 || T.split(' ').length > 2; $('modos').querySelector('[data-m=red]').disabled = larga; if (larga && modo === 'red') ponModo('libre');
   const A = Motor.abierto(T), libre = modo === 'libre', km = libre ? Math.max(1, Math.round(A.U * LETRA / 500) / 2) : calle, k = $('km'), q = T.includes(' ') ? 'esta frase' : 'esta palabra';
   const min = libre ? Math.max(1, Math.ceil(A.U * 36 / 500) / 2) : Math.max(2, Math.round(calle * .85)), max = libre ? Math.max(min + 1, Math.min(24, Math.ceil(A.U * .12))) : 24;
@@ -327,8 +332,8 @@ function sitios(T, metros, g, max = +$('alcance').value * 1000) {
 }
 function cargando(t, a) { $('carga').hidden = !t; if (t) { $('cargaT').textContent = t; $('carga').querySelector('i').style.width = a * 100 + '%'; } $('dibuja').disabled = !!t && a < 1; }
 function calcula() {
-  const texto = Motor.limpia($('palabra').value); if (!texto) { $('consejo').textContent = 'Escribe al menos una letra de la A a la Z.'; $('palabra').focus(); return; }
-  if (!cubre(zona.x, zona.y)) { cargando(''); return nada('Zona sin cubrir', 'De momento solo tenemos mapas de la Comunidad de Madrid. Elige un barrio, municipio o calle de Madrid.', []); }
+  const texto = Motor.limpia($('palabra').value); if (!texto) { $('consejo').textContent = 'Escribe al menos una letra o un número.'; $('palabra').focus(); return; }
+  if (!cubre(zona.x, zona.y)) { cargando(''); return nada('Zona sin cubrir', `De momento solo hay mapas de: ${Ciudades.LISTA.filter(c => c.publicada || c === CIU).map(c => c.nombre).join(', ')}. Elige allí un barrio o una calle.`, []); }
   if (modo === 'libre') {
     ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; const m = $('km').value * 1000, g = +$('giro').value, antes = sel, mk = (x, y, e, f = 1) => ({ ...Motor.libre(texto, x, y, m * f, g), libre: texto, ...e });
     const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa', mano: true })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d), verde: q.v }, q.f));
@@ -339,14 +344,14 @@ function calcula() {
   tr.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.avance) return cargando(m.lejos ? 'Cerca no se lee bien. Busco un poco más lejos…' : 'Buscando calles para «' + texto + '»…', Math.min(.99, m.avance));
     cargando(''); $('dibuja').disabled = false; if (m.fallo) { $('aviso').textContent = 'No se pudieron cargar las calles. Vuelve a probar.'; return; } if (!m.rutas.length) { const v = +$('km').value, s = v + 2 <= 24 ? v + 2 : 0; return nada('En tu zona no es posible', `Con ${kmTxt(v)} no hay calles para estas letras a menos de 3 km de ${zona.yo ? 'ti' : zona.n}. Puedes hacer esto:`, [['Hacerlo en un parque', () => $('modos').querySelector('[data-m=libre]').click()], ...(s ? [['Probar con ' + kmTxt(s), () => fijaKm(s)]] : [])]); }
     rutas = m.rutas; sel = 0; palabraRuta = texto; guarda(); muestra(true); };
-  tr.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros: $('km').value * 1000, indice });
+  tr.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros: $('km').value * 1000, indice, datos: DAT });
 }
 const guarda = () => est[vista === 'cris' ? 'cris' : 'mensaje'] = { rutas, sel, palabraRuta, zona, palabra: $('palabra').value, km: $('km').value, zt: $('zona').value, modo };
 function pon(e) { ponModo(e.modo || 'red'); rutas = e.rutas; sel = 0; palabraRuta = e.palabraRuta; zona = e.zona; $('palabra').value = e.palabra; $('km').value = e.km; $('zona').value = e.zt; $('aviso').textContent = ''; chips(); const q = deseo; deseo = +e.km; consejo(); deseo = q; muestra(false); }
 const deEj = (k, p) => ({ rutas: EJ[k].rutas, palabraRuta: EJ[k].texto, zona: LUG[0], palabra: p, km: EJ[k].km, zt: LUG[0].n });
 $('dibuja').onclick = calcula; $('palabra').oninput = consejo; $('palabra').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); calcula(); } }; $('km').oninput = () => { deseo = +$('km').value; consejo(); }; $('km').onchange = () => { if (modo === 'libre') calcula(); }; $('alcance').onchange = calcula;
 $('aqui').onclick = () => { zona = { n: 'Zona del mapa', x: V.x, y: V.y, manual: true }; $('zona').value = 'Zona elegida en el mapa'; $('aqui').hidden = true; calcula(); };
-function chips() { $('chips').replaceChildren(...[[FRASE, 'frase'], ...CRIS].map(([p, k]) => { const b = document.createElement('button'); b.textContent = k === 'frase' ? 'La frase entera' : 'Solo ' + p; b.setAttribute('aria-pressed', norm($('palabra').value) === norm(p)); b.onclick = () => { $('palabra').value = p; sel = 0; if (k === 'frase') ponModo('libre'); chips(); consejo(); if (zona === LUG[0] && modo === 'red' && deseo === null) { pon(deEj(k, p)); guarda(); } else calcula(); }; return b; })); }
+function chips() { $('chips').replaceChildren(...[[FRASE, 'frase'], ...CRIS].map(([p, k]) => { const b = document.createElement('button'); b.textContent = k === 'frase' ? 'La frase entera' : 'Solo ' + p; b.setAttribute('aria-pressed', norm($('palabra').value) === norm(p)); b.onclick = () => { $('palabra').value = p; sel = 0; if (k === 'frase') ponModo('libre'); chips(); consejo(); if (CIU.ejemplos && zona === LUG[0] && modo === 'red' && deseo === null) { pon(deEj(k, p)); guarda(); } else calcula(); }; return b; })); }
 function empiezaCris() { zona = LUG[0]; $('zona').value = zona.n; $('palabra').value = FRASE; deseo = null; rutas = []; sel = 0; ponModo('libre'); chips(); consejo(); calcula(); }
 
 // ---------- zona ----------
@@ -354,35 +359,36 @@ let sug = [], act = -1;
 function ponModo(m) { modo = m; document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('cajaGiro').hidden = m !== 'libre' || tapado(); $('cajaLejos').hidden = m !== 'libre'; }
 document.querySelectorAll('#modos button').forEach(b => b.onclick = () => { ponModo(b.dataset.m); deseo = null; consejo(); if (modo === 'libre' && vista !== 'cris' && !foto && !$('sat').hidden) $('sat').click(); calcula(); });
 $('giro').oninput = () => { $('oGiro').textContent = $('giro').value + '°'; calcula(); };
+{ const L = Ciudades.LISTA.filter(c => c.publicada || c === CIU); $('ciudad').replaceChildren(...L.map(c => new Option(c.nombre, c.id, c === CIU, c === CIU))); $('cajaCiudad').hidden = L.length < 2; $('ciudad').onchange = () => vaA($('ciudad').value); $('zonaCubierta').textContent = L.map(c => c.nombre).join(', '); $('zona').value = LUG[0].n; }
 $('yo').onclick = () => { const b = $('yo'), no = t => { b.disabled = false; b.textContent = 'Usar mi ubicación'; $('consejo').textContent = t; };
   if (!navigator.geolocation) return no('Este navegador no da la ubicación. Escribe tu barrio o calle.'); b.disabled = true; b.textContent = 'Buscándote…';
-  navigator.geolocation.getCurrentPosition(p => { b.disabled = false; b.textContent = 'Usar mi ubicación'; const [x, y] = Motor.aUTM(p.coords.longitude, p.coords.latitude); zona = { n: 'tu ubicación', x, y, yo: true }; $('zona').value = 'Mi ubicación'; calcula(); }, () => no('No hay permiso para ver tu ubicación. Escribe tu barrio o calle.'), { timeout: 12000, maximumAge: 0 }); };
+  navigator.geolocation.getCurrentPosition(p => { b.disabled = false; b.textContent = 'Usar mi ubicación'; const otra = Ciudades.en(p.coords.longitude, p.coords.latitude); if (otra && otra !== CIU) return vaA(otra.id); const [x, y] = Motor.aUTM(p.coords.longitude, p.coords.latitude); zona = { n: 'tu ubicación', x, y, yo: true }; $('zona').value = 'Mi ubicación'; calcula(); }, () => no('No hay permiso para ver tu ubicación. Escribe tu barrio o calle.'), { timeout: 12000, maximumAge: 0 }); };
 function elige(s) { zona = s; $('zona').value = s.t || s.n; cierra(); calcula(); }
 function cierra() { $('lista').hidden = true; $('zona').setAttribute('aria-expanded', false); act = -1; }
 async function busca() {
   const q = norm($('zona').value.trim()); let o = LUG.filter(l => norm(l.n).includes(q)).sort((a, b) => norm(b.n).startsWith(q) - norm(a.n).startsWith(q) || a.k - b.k);
-  if (q.length > 2) { calles ??= fetch('datos/calles.json').then(r => r.json()).catch(() => []); const c = await calles; if (norm($('zona').value.trim()) !== q) return; const pal = q.split(/\s+/); o = o.concat(c.filter(r => { const n = norm(r[0]); return pal.every(p => n.includes(p)); }).sort((a, b) => a[0].length - b[0].length).slice(0, 25).map(r => { const l = LUG.filter(l => l.k < 3).reduce((a, b) => Math.hypot(a.x - r[1], a.y - r[2]) < Math.hypot(b.x - r[1], b.y - r[2]) ? a : b); return { n: titulo(r[0]), d: 'cerca de ' + l.n, x: r[1], y: r[2] }; })); }
+  if (q.length > 2) { calles ??= fetch(DAT + 'calles.json').then(r => r.json()).catch(() => []); const c = await calles; if (norm($('zona').value.trim()) !== q) return; const pal = q.split(/\s+/); o = o.concat(c.filter(r => { const n = norm(r[0]); return pal.every(p => n.includes(p)); }).sort((a, b) => a[0].length - b[0].length).slice(0, 25).map(r => { const l = LUG.filter(l => l.k < 3).reduce((a, b) => Math.hypot(a.x - r[1], a.y - r[2]) < Math.hypot(b.x - r[1], b.y - r[2]) ? a : b); return { n: titulo(r[0]), d: 'cerca de ' + l.n, x: r[1], y: r[2] }; })); }
   sug = o.slice(0, 40); act = -1; $('lista').replaceChildren(...sug.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.append(s.n); if (s.d) { const m = document.createElement('small'); m.textContent = '  ' + s.d; b.append(m); } b.onpointerdown = e => e.preventDefault(); b.onclick = () => elige(s); return b; }));
-  if (!sug.length) { const p = document.createElement('p'); p.style.padding = '12px'; p.textContent = 'No aparece. Prueba con otra calle o municipio de Madrid.'; $('lista').append(p); }
+  if (!sug.length) { const p = document.createElement('p'); p.style.padding = '12px'; p.textContent = `No aparece en ${CIU.nombre}. Prueba con otra calle o barrio.`; $('lista').append(p); }
   $('lista').hidden = false; $('zona').setAttribute('aria-expanded', true);
 }
 $('zona').onfocus = e => { e.target.select(); const v = $('zona').value; $('zona').value = ''; busca(); $('zona').value = v; e.target.select(); }; $('zona').oninput = busca; $('zona').onblur = () => setTimeout(cierra, 120);
 $('zona').onkeydown = e => { const b = [...$('lista').querySelectorAll('button')]; if (e.key === 'Escape') cierra(); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b.forEach((x, i) => x.classList.toggle('on', i === act)); b[act]?.scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter' && sug.length) { elige(sug[Math.max(0, act)]); e.target.blur(); } };
 
 // ---------- descargas ----------
-const nombre = () => palabraRuta.toLowerCase().replace(/ /g, '-') + '-' + Math.round(rutas[sel].metros / 1000) + 'km';
+const nombre = () => norm(palabraRuta).toLowerCase().replace(/ /g, '-') + '-' + Math.round(rutas[sel].metros / 1000) + 'km';
 let bajada = null; const capa = Promise.resolve(window.claude?.use?.('downloads')).then(d => bajada = d, () => null);
 async function guardaArchivo(filename, data) {
   if (window.claude?.use) { if (bajada) try { await bajada.save({ filename, data }); $('aviso').textContent = 'Archivo listo: ' + filename; } catch { $('aviso').textContent = 'La descarga se canceló.'; } else $('aviso').textContent = 'En esta vista previa no se puede descargar. En la web publicada sí.'; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('aviso').textContent = 'Archivo descargado: ' + filename;
 }
 $('gpx').onclick = () => (vista !== 'cris' || abiertos.has(clave(rutas[sel]))) && guardaArchivo(nombre() + '.gpx', new Blob([Motor.gpx(rutas[sel].ruta, (vista === 'cris' ? 'CRIS contra el Cáncer: ' : 'Run Your Words: ') + palabraRuta)], { type: 'application/gpx+xml' }));
-const enlace = () => new URL('guia.html#t=' + encodeURIComponent(palabraRuta) + '&r=' + Seguir.mete(rutas[sel].ruta), document.baseURI).href, libreDe = () => rutas[sel] && (vista !== 'cris' || abiertos.has(clave(rutas[sel])));
+const enlace = () => new URL('guia.html#t=' + encodeURIComponent(palabraRuta) + '&r=' + Seguir.mete(rutas[sel].ruta) + (CIU === Ciudades.LISTA[0] ? '' : '&c=' + CIU.id), document.baseURI).href, libreDe = () => rutas[sel] && (vista !== 'cris' || abiertos.has(clave(rutas[sel])));
 $('movil').onclick = () => { if (libreDe()) location.href = enlace(); };
 $('enviar').onclick = async () => { if (!libreDe()) return; const url = enlace(); if (navigator.share) try { await navigator.share({ title: 'Mi recorrido: ' + palabraRuta, url }); return; } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); $('aviso').textContent = 'Enlace copiado. Mándatelo por WhatsApp o correo y ábrelo en el móvil.'; } catch { $('aviso').textContent = 'No se pudo copiar el enlace. Abre esta página en el móvil.'; } };
 $('png').onclick = () => { if (vista === 'cris' && !abiertos.has(clave(rutas[sel]))) return; const k = document.createElement('canvas'), g = k.getContext('2d'), r = rutas[sel]; k.width = k.height = 1080; g.fillStyle = '#c8371f'; g.fillRect(0, 0, 1080, 1080); const X = r.ruta.map(p => p[0]), Y = r.ruta.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), e = Math.max(...Y), s = Math.min(920 / (b - a), 560 / (e - c));
   const T = (x, y) => [540 + (x - (a + b) / 2) * s, 470 - (y - (c + e) / 2) * s]; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.beginPath(); for (const q of celdas.values()) if (q) for (const z of q) for (let u = 0; u < z.p.length; u += 2) g[u ? 'lineTo' : 'moveTo'](...T(z.p[u], z.p[u + 1])); g.stroke();
-  g.strokeStyle = '#fff'; g.lineWidth = 15; g.beginPath(); r.ruta.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...T(...p))); g.stroke(); g.fillStyle = '#c8371f'; g.fillRect(0, 850, 1080, 230); g.fillStyle = '#fff'; g.font = '700 92px "Barlow Condensed","Arial Narrow",sans-serif'; const pal = norm($('palabra').value) === palabraRuta ? $('palabra').value.toUpperCase() : palabraRuta; for (let z = 92; z > 30 && g.measureText(pal).width > 920; z -= 4) g.font = `700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`; g.fillText(pal, 80, 955); g.font = '500 38px Barlow,sans-serif'; g.fillText(nf(r.metros / 1000, 1) + ' km' + (vista === 'cris' ? ' por la investigación contra el cáncer' : ''), 80, 1015); k.toBlob(z => guardaArchivo(nombre() + '.png', z), 'image/png'); };
+  g.strokeStyle = '#fff'; g.lineWidth = 15; g.beginPath(); r.ruta.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...T(...p))); g.stroke(); g.fillStyle = '#c8371f'; g.fillRect(0, 850, 1080, 230); g.fillStyle = '#fff'; g.font = '700 92px "Barlow Condensed","Arial Narrow",sans-serif'; const pal = Motor.limpia($('palabra').value) === palabraRuta && !/[^\p{L}\d ]/u.test($('palabra').value) ? $('palabra').value.toUpperCase() : palabraRuta; for (let z = 92; z > 30 && g.measureText(pal).width > 920; z -= 4) g.font = `700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`; g.fillText(pal, 80, 955); g.font = '500 38px Barlow,sans-serif'; g.fillText(nf(r.metros / 1000, 1) + ' km' + (vista === 'cris' ? ' por la investigación contra el cáncer' : ''), 80, 1015); k.toBlob(z => guardaArchivo(nombre() + '.png', z), 'image/png'); };
 
 // ---------- dibujos, simulador y vistas ----------
 function dibujo(k) { const { ruta: r, alto } = EJ[k].rutas[0], X = r.map(p => p[0]), Y = r.map(p => p[1]), a = Math.min(...X), c = Math.max(...Y), q = 100 / alto, w = (Math.max(...X) - a) * q, h = (c - Math.min(...Y)) * q; return `<svg viewBox="-5 -5 ${(w + 10).toFixed(0)} ${(h + 10).toFixed(0)}" role="img" aria-label="${EJ[k].texto} dibujado por calles de Madrid" preserveAspectRatio="xMinYMid meet"><polyline class="trazo" stroke-width="7" points="${r.map(p => ((p[0] - a) * q).toFixed(1) + ',' + ((c - p[1]) * q).toFixed(1)).join(' ')}"/></svg>`; }
@@ -393,13 +399,13 @@ function ve(primera) {
   const h = CAMPANA || location.hash.slice(1), n = ['mensaje', 'cris', 'empresas'].includes(h) ? h : 'mensaje'; if (n !== vista || primera) { if (!primera && vista !== 'empresas') guarda(); vista = n; }
   document.querySelectorAll('[data-v]').forEach(s => s.hidden = s.dataset.v !== n); document.querySelectorAll('header nav a').forEach(a => a.hash === '#' + n ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('taller').hidden = n === 'empresas'; $('cajaCris').hidden = n !== 'cris'; candado(); $('cajaPalabra').hidden = $('precio').hidden = n === 'cris';
-  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else pon(deEj('casate', 'CÁSATE')); }
+  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else if (CIU.ejemplos) pon(deEj('casate', 'CÁSATE')); else { $('palabra').value = 'CÁSATE'; $('zona').value = zona.n; ponModo('red'); consejo(); calcula(); } }
   if (!primera) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => ve());
 window.claude?.hot?.snapshot(() => ({ p: $('palabra').value, z: zona, zt: $('zona').value, km: $('km').value, v: vista }));
 async function arranca(d) {
-  try { let l; [indice, EJ, l, huecos] = await Promise.all(['datos/indice', 'ejemplos', 'datos/lugares', 'datos/explanadas'].map(f => fetch(f + '.json').then(r => r.json()))); LUG.push(...l.map(([n, k, x, y]) => ({ n, k, x, y }))); LUG[0].k = -1; } catch { $('aviso').textContent = 'No se pudieron cargar los datos. Recarga la página.'; return; }
+  try { let l; [indice, EJ, l, huecos] = await Promise.all([DAT + 'indice', 'ejemplos', DAT + 'lugares', DAT + 'explanadas'].map(f => fetch(f + '.json').then(r => r.json()))); LUG.push(...l.map(([n, k, x, y]) => ({ n, k, x, y }))); LUG[0].k = -1; } catch { $('aviso').textContent = 'No se pudieron cargar los datos. Recarga la página.'; return; }
   document.querySelectorAll('[data-dib]').forEach(e => e.innerHTML = dibujo(e.dataset.dib)); $('dibtodos').innerHTML = dibujo('todos');
   { const A = Motor.abierto(FRASE), q = 100, x = A.x0, y = A.arriba; $('frase').innerHTML = `<svg viewBox="-8 -8 ${((A.x1 - x) * q + 16).toFixed(0)} ${((y - A.abajo) * q + 16).toFixed(0)}" role="img" aria-label="CRIS contra el cáncer, escrito en cuatro líneas de un solo trazo"><polyline class="trazo" stroke-width="10" points="${A.pts.map(p => ((p[0] - x) * q).toFixed(1) + ',' + ((y - p[1]) * q).toFixed(1)).join(' ')}"/></svg><figcaption>Un solo trazo de ${nf(A.U * LETRA / 1000, 1)} km, en un cuadrado de ${Math.ceil(A.lado * LETRA / 10) * 10} m</figcaption>`; }
   ve(true); mueve(false); vuelta();

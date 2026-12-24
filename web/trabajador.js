@@ -2,10 +2,10 @@
 importScripts('motor.js');
 let lector = null;
 onmessage = async ev => {
-  const { id, texto, x, y, metros, indice } = ev.data, S = Motor.CUADRO, cuadros = new Map();
+  const { id, texto, x, y, metros, indice, datos } = ev.data, S = Motor.CUADRO, cuadros = new Map();
   const trae = async r => {
     const pide = [];
-    for (let i = Math.floor((x - r) / S); i <= (x + r) / S; i++) for (let j = Math.floor((y - r) / S); j <= (y + r) / S; j++) { const k = i + '_' + j; if (indice.includes(k) && !cuadros.has(k)) { cuadros.set(k, null); pide.push(fetch('datos/' + k + '.json').then(z => { if (!z.ok) throw Error('datos'); return z.json(); }).then(q => cuadros.set(k, { i, j, ...q }))); } }
+    for (let i = Math.floor((x - r) / S); i <= (x + r) / S; i++) for (let j = Math.floor((y - r) / S); j <= (y + r) / S; j++) { const k = i + '_' + j; if (indice.includes(k) && !cuadros.has(k)) { cuadros.set(k, null); pide.push(fetch(datos + k + '.json').then(z => { if (!z.ok) throw Error('datos'); return z.json(); }).then(q => cuadros.set(k, { i, j, ...q }))); } }
     await Promise.all(pide); return Motor.red([...cuadros.values()], [x - r, y - r, x + r, y + r]);
   };
   try {

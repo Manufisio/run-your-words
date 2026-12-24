@@ -1,12 +1,14 @@
 """Entrena el lector que puntúa si una letra dibujada por calles se reconoce.
 Mezcla tipografías reales y letras de un trazo con las deformaciones típicas de las calles.
-Uso: python entrenar_lector.py plantillas.json salida.json   (plantillas: node -e con Motor.LETRAS)
+Uso: python entrenar_lector.py plantillas.json salida.json           letras de la A a la Z
+     python entrenar_lector.py plantillas.json salida.json cifras    números y Ñ, que se añaden dentro del mismo archivo
+Las plantillas salen de Motor.LETRAS con node.
 """
 import sys, json, glob, subprocess, base64, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import map_coordinates, gaussian_filter
 from sklearn.neural_network import MLPClassifier
-N = 32; ESC = N / 1.74; PISO = .64; rng = np.random.default_rng(7); AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+CIF = sys.argv[3:] == ['cifras']; N = 32; ESC = N / (2.06 if CIF else 1.74); PISO = .64; rng = np.random.default_rng(7); AB = '0123456789ÑN' if CIF else 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; K = len(AB); H = 48 if CIF else 80
 T = json.load(open(sys.argv[1]))
 gx, gy = np.meshgrid(np.arange(N) + .5, np.arange(N) + .5)
 def raster(segs):
@@ -54,21 +56,23 @@ def fuente(c):
     im = Image.new('L', (N, N)); d = ImageDraw.Draw(im); d.text((N / 2 - (g[0] + g[2]) / 2, suelo - b[3]), c, 255, font=f); a = np.asarray(im, float) / 255; ox = (g[2] - g[0]) / 2 / ESC; px = {'F': -ox * .8, 'P': -ox * .8, 'R': -ox * .8, 'A': -ox * .9, 'H': -ox * .8, 'K': -ox * .8, 'M': -ox * .85, 'N': -ox * .8, 'X': -ox * .8}.get(c, 0); im2 = raster(subrayado(px, 0)) if rng.random() < .9 else 0
     return deform(np.maximum(a, im2), rng.uniform(0, 9))
 def basura():
-    if rng.random() < .5: return letra(AB[rng.integers(26)], rng.uniform(4, 8))
+    if rng.random() < .5: return letra(AB[rng.integers(K)], rng.uniform(4, 8))
     p = np.cumsum(rng.normal(0, .3, (rng.integers(5, 14), 2)), 0); p = p - p.mean(0) + [0, .5]; return raster([[*a, *b] for a, b in zip(p, p[1:])])
 def lote(n):
     X, y = [], []
     for k in range(n):
-        c = rng.integers(28)
-        if c >= 26: X.append(basura()); y.append(26)
+        c = rng.integers(K + 2)
+        if c >= K: X.append(basura()); y.append(K)
         else: X.append(letra(AB[c]) if rng.random() < .72 else fuente(AB[c])); y.append(c)
     return np.array(X, np.float32).reshape(n, -1), np.array(y)
-X, y = lote(64000); Xt, yt = lote(5000)
-m = MLPClassifier((80,), alpha=3e-3, batch_size=256, learning_rate_init=1.5e-3, max_iter=26, early_stopping=True, n_iter_no_change=4, random_state=1); m.fit(X, y)
+X, y = lote(40000 if CIF else 64000); Xt, yt = lote(5000)
+m = MLPClassifier((H,), alpha=3e-3, batch_size=256, learning_rate_init=1.5e-3, max_iter=26, early_stopping=True, n_iter_no_change=4, random_state=1); m.fit(X, y)
 p = m.predict(Xt); print('acierto', (p == yt).mean()); conf = {}
 for a, b in zip(yt, p):
     if a != b: conf[(AB + '?')[a] + (AB + '?')[b]] = conf.get((AB + '?')[a] + (AB + '?')[b], 0) + 1
 print(sorted(conf.items(), key=lambda t: -t[1])[:14])
 def q(a): e = float(np.abs(a).max() / 127); return {'e': e, 'd': base64.b64encode(np.rint(a / e).astype(np.int8).tobytes()).decode()}
-json.dump({'n': N, 'esc': ESC, 'piso': PISO, 'h': 80, 'w1': q(m.coefs_[0]), 'b1': m.intercepts_[0].round(4).tolist(), 'w2': q(m.coefs_[1]), 'b2': m.intercepts_[1].round(4).tolist()}, open(sys.argv[2], 'w'))
+J = {'ab': AB, 'n': N, 'esc': ESC, 'piso': PISO, 'h': H, 'w1': q(m.coefs_[0]), 'b1': m.intercepts_[0].round(4).tolist(), 'w2': q(m.coefs_[1]), 'b2': m.intercepts_[1].round(4).tolist()}
+if CIF: L = json.load(open(sys.argv[2])); L['otro'] = J; J = L
+json.dump(J, open(sys.argv[2], 'w'))
 im = np.concatenate([np.concatenate([lote(1)[0].reshape(N, N) for _ in range(20)], 1) for _ in range(6)], 0); Image.fromarray((255 - im * 255).astype(np.uint8)).resize((1120, 336)).save('/tmp/muestra.png')

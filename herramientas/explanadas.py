@@ -1,6 +1,6 @@
 """Busca espacios abiertos donde se pueda escribir andando sin cruzar calles, edificios, agua ni vallas.
 
-Uso: python explanadas.py madrid.osm.pbf web/datos
+Uso: python explanadas.py ciudad.osm.pbf web/datos/ciudad 25830
 Salida: explanadas.json, lista de [x, y, medio lado del cuadrado libre en metros, nombre].
 También zonas_i_j.png, un mapa de 8 km con casillas de 10 m que dice qué se sabe de cada sitio:
   0 = sin datos, 1 = abierto al público, 2 = bloqueado, 3 = arbolado, 4 = calle o carretera (el gris es el número por 50).
@@ -18,7 +18,7 @@ CALLES = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified
 CERRADO = {'private', 'no', 'customers', 'permit', 'military'}
 CLAVES = ('leisure', 'landuse', 'natural', 'place', 'building', 'amenity', 'highway', 'railway', 'waterway', 'barrier', 'aeroway', 'water')
 def main():
-    pbf, out = sys.argv[1:3]; t0 = time.time(); tr = Transformer.from_crs(4326, 25830, always_xy=True); wkb = osmium.geom.WKBFactory(); si, no, li, nom, arb = [], [], [], [], []
+    pbf, out = sys.argv[1:3]; t0 = time.time(); tr = Transformer.from_crs(4326, int(sys.argv[3]), always_xy=True); wkb = osmium.geom.WKBFactory(); si, no, li, nom, arb = [], [], [], [], []
     for o in osmium.FileProcessor(pbf).with_areas(osmium.filter.KeyFilter(*CLAVES)).with_filter(osmium.filter.KeyFilter(*CLAVES)):
         if o.is_node() or o.is_relation(): continue
         t = o.tags
