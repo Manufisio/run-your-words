@@ -3,6 +3,7 @@
 <meta name="claude:search" content="Prototipo de una web para escribir palabras corriendo: se elige un texto, una zona y una distancia, y la página traza un recorrido por calles reales que dibuja esas letras en el reloj GPS. Se descarga como archivo GPX. Tiene una sección solidaria para CRIS contra el Cáncer y otra para campañas de empresa. También llamado GPS art o Strava art.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17131a);--ink:light-dark(#1f1722,#f6eff2);--sub:light-dark(#5f5463,#bcb0bf);--pista:light-dark(#c8371f,#b5301a);--linea:light-dark(#d5331a,#ff6a4d);--cielo:light-dark(#cde7f6,#17384a);--raya:light-dark(#e3dce4,#3a323e);--mapa:light-dark(#f7f4f6,#201a24);--calle:light-dark(#c9c0cb,#51465a)}
@@ -21,25 +22,25 @@ input{font:500 17px Barlow,system-ui,sans-serif}
 
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px max(5vw,16px)}
-header b{font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin-right:auto}
+.logo{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none}.logo svg{height:38px;fill:none;stroke:var(--linea);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}.logo b{font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif}
 header nav{display:flex;gap:2px;margin-inline:-10px}header nav a{padding:12px 10px;text-decoration:none;font-weight:500}
 header nav a[aria-current]{box-shadow:inset 0 -4px var(--linea);font-weight:600}
 .pista{background:var(--pista);color:#fff}
 .intro{padding-block:clamp(22px,3vw,38px) clamp(16px,2vw,24px)}.intro p{margin-top:10px;font-size:18px}
 </style>
-<header><b>Run Your Words</b><nav aria-label="Secciones"><a href="#mensaje">Tu mensaje</a><a href="#cris">CRIS</a><a href="#empresas">Empresas</a></nav></header>
+<header><a class="logo" href="#mensaje"><svg viewBox="-12 -12 322 174" role="img" aria-label="RYW"><path d="M62 100 45 50H0M0 50V0H62V50H45M0 50V145M0 145H127M127 145V50L92 0M127 50 162 0M127 145H217V100L192 0M217 100 242 40 267 100 292 0"/></svg><b>Run Your Words</b></a><nav aria-label="Secciones"><a href="#mensaje">Tu mensaje</a><a href="#cris">CRIS</a><a href="#empresas">Empresas</a></nav></header>
 
 <main>
-<section data-v="mensaje" class="pista band intro"><div class="in"><h1>Escribe lo que quieras corriendo</h1><p>Pon una palabra, di por dónde corres y te damos un recorrido que se puede hacer a pie. Tu reloj dibuja las letras.</p></div></section>
+<section data-v="mensaje" class="pista band intro"><div class="in"><h1>Escribe lo que quieras corriendo</h1><p>Pon una palabra, di por dónde corres y te damos un recorrido que se puede hacer a pie. Tu reloj dibuja las letras de un solo trazo, sin pararlo.</p></div></section>
 
 <style>
 .cr{background:var(--cielo)}.cr .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px;align-items:center}
 .cr p{margin-top:12px;font-size:18px}.frase{display:grid;grid-template-columns:auto auto;justify-content:start;gap:22px clamp(22px,4vw,48px)}
-.frase figure{margin:0}.frase svg{display:block;height:clamp(58px,8.2vw,104px);width:auto;max-width:100%;overflow:visible}.frase figcaption{font-size:15px;margin-top:6px}
+.frase figure{margin:0}.frase svg{display:block;height:clamp(48px,7vw,92px);width:auto;max-width:100%;overflow:visible}.frase figcaption{font-size:15px;margin-top:6px}
 .trazo{fill:none;stroke:var(--linea);stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:820px){.cr .in{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section data-v="cris" class="cr band" hidden><div class="in"><div><h1>Entre todos escribimos «CRIS contra el cáncer»</h1><p>Haces un donativo, eliges tu palabra y la corres por tu barrio. Cuatro corredores completan la frase. Mil corredores la escriben por todas partes.</p></div><div class="frase" id="frase" aria-label="Las cuatro palabras dibujadas por calles de Madrid"></div></div></section>
+<section data-v="cris" class="cr band" hidden><div class="in"><div><h1>Entre todos escribimos «CRIS contra el cáncer»</h1><p>Haces un donativo, eliges tu palabra y la corres por tu barrio. Cada corredor escribe una de las cuatro, de un solo trazo, y entre cuatro completan la frase.</p></div><div class="frase" id="frase" aria-label="Las cuatro palabras dibujadas por calles de Madrid"></div></div></section>
 
 <style>
 .em .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:center}.em p{margin-top:12px;font-size:18px}
@@ -85,7 +86,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;disp
 <div id="cajaCris" hidden><span class="et">Tu palabra de la frase</span><div class="chips" id="chips"></div></div>
 <div class="zona"><label for="zona">Barrio, municipio o calle</label><input type="text" id="zona" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista" value="Barrio de Salamanca"><div class="lista" id="lista" role="listbox" hidden></div></div>
 <div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="true" data-m="red">Calles y caminos</button><button aria-pressed="false" data-m="libre">Explanada</button></div></div>
-<div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="21" step="1" value="10"><p class="pq" id="consejo"></p></div>
+<div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="24" step="1" value="10"><p class="pq" id="consejo"></p></div>
 <div id="cajaGiro" hidden><label for="giro">Giro <output id="oGiro" style="float:right">0°</output></label><input type="range" id="giro" min="-90" max="90" step="5" value="0"><p class="pq">Arrastra el mapa hasta tu explanada y pulsa «Dibujar en esta zona». Comprueba en la foto que no hay vallas, agua ni cultivos.</p></div>
 <button class="primario" id="dibuja">Dibujar recorrido</button>
 <div class="datos abajo" id="datos" aria-live="polite"></div>
@@ -107,7 +108,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;disp
 .pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 36px;margin-top:22px;padding:0;list-style:none}.pasos h3{margin-bottom:6px}
 @media(max-width:900px){.pasos{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pasos{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section data-v="cris" class="band" hidden><div class="in"><h2>Cómo sería la campaña</h2><ol class="pasos"><li><h3>Donas a CRIS</h3><p>En su propia pasarela. El dinero no pasa por nadie más.</p></li><li><h3>Eliges palabra</h3><p>CRIS sale en unos 5 km. CONTRA y CÁNCER, unos 10.</p></li><li><h3>La corres o la caminas</h3><p>Sin cronómetro. Lo que cuenta es completar las letras.</p></li><li><h3>La enseñas</h3><p>Subes el mapa a redes y retas a tres personas a terminar la frase.</p></li></ol></div></section>
+<section data-v="cris" class="band" hidden><div class="in"><h2>Cómo sería la campaña</h2><ol class="pasos"><li><h3>Donas a CRIS</h3><p>En su propia pasarela. El dinero no pasa por nadie más.</p></li><li><h3>Eliges palabra</h3><p>EL sale en unos 3 km y CRIS en unos 6. CONTRA y CÁNCER, en unos 11.</p></li><li><h3>La corres o la caminas</h3><p>Sin cronómetro. Lo que cuenta es completar las letras.</p></li><li><h3>La enseñas</h3><p>Subes el mapa a redes y retas a tres personas a terminar la frase.</p></li></ol></div></section>
 <section data-v="empresas" class="band" hidden><div class="in"><h2>Qué se lleva la empresa</h2><ol class="pasos"><li><h3>Su propia sección</h3><p>Con su marca, su palabra y la causa que elija.</p></li><li><h3>Cada uno en su barrio</h3><p>No hay que cortar calles ni reunir a la plantilla en un sitio.</p></li><li><h3>Recuento</h3><p>Recorridos terminados, kilómetros y donativo acumulado.</p></li><li><h3>Material para contar</h3><p>Los mapas de todos, listos para la memoria y las redes.</p></li></ol></div></section>
 
 <style>
@@ -122,7 +123,7 @@ footer{padding:26px max(5vw,16px) 34px}footer p{font-size:15px;max-width:90ch;ma
 <details><summary>COROS, Suunto y Polar</summary><ol><li>Abre o comparte el archivo con la app de tu reloj.</li><li>Guarda la ruta.</li><li>Sincronízala con el reloj y actívala al empezar a correr.</li></ol></details>
 <details><summary>Apple Watch y Samsung</summary><p>En Apple Watch hace falta una app que lea GPX, como WorkOutDoors. En Samsung, Samsung Health admite rutas GPX en los Galaxy Watch5 Pro y Watch Ultra.</p></details>
 <details><summary>Sin reloj compatible</summary><p>Abre el archivo en el móvil con una app de rutas que lea GPX, como Komoot, y graba la carrera con tu app habitual.</p></details></div></div></section>
-<section class="ojo band"><div class="in"><h2>Antes de salir</h2><ul><li>Mira el recorrido entero. El mapa evita autovías, pasos prohibidos y fincas privadas marcadas, pero no sabe de obras, de horarios de parques ni de todas las urbanizaciones cerradas.</li><li>Si avisa de un tramo de carretera sin datos de acera, compruébalo antes o elige otra colocación.</li><li>Respeta semáforos y pasos de peatones. Aquí no hay prisa.</li><li>Empieza a grabar en el punto de salida y no pares hasta la última letra.</li><li>La salida y la meta no coinciden. Piensa cómo vuelves.</li><li>Si publicas el mapa, no empieces en la puerta de tu casa.</li></ul></div></section>
+<section class="ojo band"><div class="in"><h2>Antes de salir</h2><ul><li>Mira el recorrido entero. El mapa evita autovías, pasos prohibidos y fincas privadas marcadas, pero no sabe de obras, de horarios de parques ni de todas las urbanizaciones cerradas.</li><li>Si avisa de un tramo de carretera sin datos de acera, compruébalo antes o elige otra colocación.</li><li>Respeta semáforos y pasos de peatones. Aquí no hay prisa.</li><li>Es un solo trazo: empieza a grabar en la salida y no cortes hasta la última letra. La línea de abajo une las letras.</li><li>Puedes parar en un semáforo. Lo que estropea el dibujo es moverte con el reloj en pausa, porque luego traza una recta.</li><li>La salida y la meta no coinciden. Piensa cómo vuelves.</li><li>Si publicas el mapa, no empieces en la puerta de tu casa.</li></ul></div></section>
 </main>
 <footer class="pista"><p>Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero. «Run Your Words» es un nombre provisional.</p><p>Zona cubierta en esta versión: Comunidad de Madrid. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
 
@@ -130,7 +131,7 @@ footer{padding:26px max(5vw,16px) 34px}footer p{font-size:15px;max-width:90ch;ma
 <script>{
 const $ = i => document.getElementById(i), nf = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
 let LUG = [{ n: 'Barrio de Salamanca', x: 442234, y: 475374 + 4000000 }];
-const CRIS = [['CRIS', 'cris'], ['CONTRA', 'contra'], ['EL', 'el'], ['CÁNCER', 'cancer']], REC = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 8, 6: 10, 7: 12, 8: 14, 9: 15, 10: 17, 11: 19, 12: 21 };
+const CRIS = [['CRIS', 'cris'], ['CONTRA', 'contra'], ['EL', 'el'], ['CÁNCER', 'cancer']];
 let indice = [], calles = null, EJ = {}, rutas = [], sel = 0, zona = LUG[0], vista = 'mensaje', palabraRuta = '', tocado = false, pedido = 0, tr = null, foto = false, anim = 1, modo = 'red';
 const est = { mensaje: null, cris: null };
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -187,12 +188,12 @@ $('sat').onclick = () => { foto = !foto; $('sat').setAttribute('aria-pressed', f
 new MutationObserver(pide).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', pide);
 
 // ---------- resultado ----------
-const lee = e => e <= .044 ? 'Se lee bien' : e <= .056 ? 'Se reconoce' : 'Cuesta leerla';
+const lee = r => r.peor >= .8 ? 'Se lee bien' : r.leg >= .8 && r.peor >= .35 ? 'Se reconoce' : 'Cuesta leerla';
 function muestra(animar) {
   const r = rutas[sel], d = $('datos'); d.replaceChildren(); $('ops').replaceChildren(); for (const b of ['gpx', 'png']) $(b).disabled = !r; if (!r) { pide(); return; }
   const f = Math.hypot(r.ruta[0][0] - r.ruta[r.ruta.length - 1][0], r.ruta[0][1] - r.ruta[r.ruta.length - 1][1]), min = Math.round(r.metros / 1000 * 6.5);
   for (const [a, b] of [[nf(r.metros / 1000, 1) + ' km', 'distancia real'], [min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0'), 'a ritmo suave'], [nf(f / 1000, 1) + ' km', 'de meta a salida']]) { const q = document.createElement('div'), z = document.createElement('b'), s = document.createElement('span'); z.textContent = a; s.textContent = b; q.append(z, s); d.append(q); }
-  rutas.forEach((o, i) => { const b = document.createElement('button'); b.textContent = nf(o.metros / 1000, 1) + ' km · ' + lee(o.error).toLowerCase(); b.setAttribute('aria-pressed', i === sel); b.onclick = () => { sel = i; muestra(true); }; $('ops').append(b); });
+  rutas.forEach((o, i) => { const b = document.createElement('button'); b.textContent = nf(o.metros / 1000, 1) + ' km · ' + lee(o).toLowerCase(); b.setAttribute('aria-pressed', i === sel); b.onclick = () => { sel = i; muestra(true); }; $('ops').append(b); });
   $('cajaOps').hidden = modo === 'libre'; avisa();  encuadra();
   if (animar && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const t0 = performance.now(); (function paso(t) { anim = Math.min(1, Math.max(0, (t - t0) / 1600)); pide(); if (anim < 1) requestAnimationFrame(paso); })(t0); } else { anim = 1; pide(); }
 }
@@ -203,18 +204,18 @@ function cruces(ruta) { const X = ruta.map(p => p[0]), Y = ruta.map(p => p[1]), 
 function avisa() { const r = rutas[sel]; if (!r) return;
   const av = []; 
   if (modo === 'libre') { const n = cruces(r.ruta); av.push(`Letras de ${Math.round(r.alto)} m de alto.`); if (r.alto < 45) av.push('Son pequeñas para la precisión del GPS: sube la distancia.'); av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa.'); }
-  else { const c = r.calles.find(c => c.n !== 'Camino sin nombre'), [a, b, z] = r.tipos, k = m => nf(m / 1000, 1) + ' km'; if (c) av.push('Sales de ' + titulo(c.n) + '.'); av.push(lee(r.error) + (r.error > .056 ? ': prueba con más kilómetros o con otra zona.' : '.')); av.push(`A pie: ${k(a)} por calles` + (z > 49 ? ` y ${k(z)} por paseos, sendas o caminos.` : '.')); if (b > 49) av.push(`Ojo: ${k(b)} por carretera sin datos de acera. Compruébalo antes.`); }
+  else { const c = r.calles.find(c => c.n !== 'Camino sin nombre'), [a, b, z] = r.tipos, k = m => nf(m / 1000, 1) + ' km'; if (c) av.push('Sales de ' + titulo(c.n) + '.'); av.push(lee(r) + (lee(r)[0] === 'C' ? ': estas calles no dan para letras claras. Prueba con más kilómetros, con un barrio en cuadrícula o en una explanada.' : '.')); if (r.lejos > 1500) av.push(`Está a ${nf(r.lejos / 1000, 1)} km de donde pediste: más cerca no hay calles para letras claras.`); av.push(`A pie: ${k(a)} por calles` + (z > 49 ? ` y ${k(z)} por paseos, sendas o caminos.` : '.')); if (b > 49) av.push(`Ojo: ${k(b)} por carretera sin datos de acera. Compruébalo antes.`); }
   $('aviso').textContent = av.join(' '); }
 const titulo = s => s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|El|Los|Y)(?= )/g, m => m.toLowerCase());
-function consejo() { const n = Motor.limpia($('palabra').value).replace(/ /g, '').length, r = REC[Math.max(1, Math.min(12, n))]; if (!tocado) $('km').value = modo === 'libre' ? Math.max(1, Math.ceil(n * .7) / 2) : r; $('oKm').textContent = nf(+$('km').value, $('km').value % 1 ? 1 : 0) + ' km'; $('consejo').textContent = modo === 'libre' ? 'En campo abierto las letras salen perfectas.' : n ? (+$('km').value < r - 1 ? `Con ${n} letras, mejor a partir de ${r} km: las letras necesitan manzanas enteras.` : `${n} ${n === 1 ? 'letra' : 'letras'}. Los kilómetros reales pueden variar un poco.`) : 'Usa letras de la A a la Z.'; }
+function consejo() { const n = Motor.limpia($('palabra').value).replace(/ /g, '').length, U = n ? Motor.largoUnidad(Motor.disena($('palabra').value)) : 9, r = Math.min(24, Math.max(2, Math.round(U * .31))); if (!tocado) $('km').value = modo === 'libre' ? Math.max(1, Math.ceil(U * .12) / 2) : r; $('oKm').textContent = nf(+$('km').value, $('km').value % 1 ? 1 : 0) + ' km'; $('consejo').textContent = modo === 'libre' ? 'En campo abierto las letras salen perfectas.' : n ? (+$('km').value < r - 1 ? `Con ${n} letras, mejor a partir de ${r} km: cada letra necesita varias manzanas.` : `${n} ${n === 1 ? 'letra' : 'letras'}. Los kilómetros reales pueden variar un poco.`) : 'Usa letras de la A a la Z.'; }
 function cargando(t, a) { $('carga').hidden = !t; if (t) { $('cargaT').textContent = t; $('carga').querySelector('i').style.width = a * 100 + '%'; } $('dibuja').disabled = !!t && a < 1; }
 function calcula() {
   const texto = Motor.limpia($('palabra').value); if (!texto) { $('consejo').textContent = 'Escribe al menos una letra de la A a la Z.'; $('palabra').focus(); return; }
   if (!cubre(zona.x, zona.y)) { $('aviso').textContent = 'Esta versión solo cubre la Comunidad de Madrid.'; return; }
   if (modo === 'libre') { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; const z = Motor.libre(texto, zona.x, zona.y, $('km').value * 1000, +$('giro').value); rutas = [z]; sel = 0; palabraRuta = texto; guarda(); muestra(false); return; }
-  const id = ++pedido; tr?.terminate(); tr = new Worker('trabajador.js'); cargando('Buscando dónde encaja «' + texto + '»…', .05);
+  const id = ++pedido; tr?.terminate(); tr = new Worker('trabajador.js'); cargando('Buscando calles para «' + texto + '»…', .05);
   tr.onerror = () => { cargando(''); $('dibuja').disabled = false; $('aviso').textContent = 'No se pudo calcular. Recarga la página y vuelve a probar.'; };
-  tr.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.avance) return cargando('Buscando dónde encaja «' + texto + '»…', Math.min(.99, m.avance));
+  tr.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.avance) return cargando(m.lejos ? 'Cerca no se lee bien. Busco un poco más lejos…' : 'Buscando calles para «' + texto + '»…', Math.min(.99, m.avance));
     cargando(''); $('dibuja').disabled = false; if (m.fallo || !m.rutas.length) { $('aviso').textContent = m.fallo ? 'No se pudieron cargar las calles. Vuelve a probar.' : 'Aquí no encaja ninguna versión. Prueba con más kilómetros o con otra zona.'; return; }
     rutas = m.rutas; sel = 0; palabraRuta = texto; guarda(); muestra(true); };
   tr.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros: $('km').value * 1000, indice });
@@ -240,7 +241,7 @@ async function busca() {
   if (!sug.length) { const p = document.createElement('p'); p.style.padding = '12px'; p.textContent = 'No aparece. Prueba con otra calle o municipio de Madrid.'; $('lista').append(p); }
   $('lista').hidden = false; $('zona').setAttribute('aria-expanded', true);
 }
-$('zona').onfocus = e => { e.target.select(); $('zona').dataset.v = $('zona').value; const v = $('zona').value; $('zona').value = ''; busca(); $('zona').value = v; e.target.select(); }; $('zona').oninput = busca; $('zona').onblur = () => setTimeout(cierra, 120);
+$('zona').onfocus = e => { e.target.select(); const v = $('zona').value; $('zona').value = ''; busca(); $('zona').value = v; e.target.select(); }; $('zona').oninput = busca; $('zona').onblur = () => setTimeout(cierra, 120);
 $('zona').onkeydown = e => { const b = [...$('lista').querySelectorAll('button')]; if (e.key === 'Escape') cierra(); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b.forEach((x, i) => x.classList.toggle('on', i === act)); b[act]?.scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter' && sug.length) { elige(sug[Math.max(0, act)]); e.target.blur(); } };
 
 // ---------- descargas ----------
@@ -256,7 +257,7 @@ $('png').onclick = () => { const k = document.createElement('canvas'), g = k.get
   g.strokeStyle = '#fff'; g.lineWidth = 15; g.beginPath(); r.ruta.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...T(...p))); g.stroke(); g.fillStyle = '#c8371f'; g.fillRect(0, 850, 1080, 230); g.fillStyle = '#fff'; g.font = '700 92px "Barlow Condensed","Arial Narrow",sans-serif'; const pal = norm($('palabra').value) === palabraRuta ? $('palabra').value.toUpperCase() : palabraRuta; g.fillText(pal, 80, 955); g.font = '500 38px Barlow,sans-serif'; g.fillText(nf(r.metros / 1000, 1) + ' km' + (vista === 'cris' ? ' por la investigación contra el cáncer' : ''), 80, 1015); k.toBlob(z => guardaArchivo(nombre() + '.png', z), 'image/png'); };
 
 // ---------- dibujos, simulador y vistas ----------
-function dibujo(k, w = 13) { const r = EJ[k].rutas[0].ruta, X = r.map(p => p[0]), Y = r.map(p => p[1]), a = Math.min(...X), c = Math.max(...Y), q = 600 / (Math.max(...X) - a), h = (c - Math.min(...Y)) * q; return `<svg viewBox="-8 -8 616 ${(h + 16).toFixed(0)}" role="img" aria-label="${EJ[k].texto} dibujado por calles de Madrid" preserveAspectRatio="xMinYMid meet"><polyline class="trazo" stroke-width="${w}" points="${r.map(p => ((p[0] - a) * q).toFixed(1) + ',' + ((c - p[1]) * q).toFixed(1)).join(' ')}"/></svg>`; }
+function dibujo(k) { const { ruta: r, alto } = EJ[k].rutas[0], X = r.map(p => p[0]), Y = r.map(p => p[1]), a = Math.min(...X), c = Math.max(...Y), q = 100 / alto, w = (Math.max(...X) - a) * q, h = (c - Math.min(...Y)) * q; return `<svg viewBox="-5 -5 ${(w + 10).toFixed(0)} ${(h + 10).toFixed(0)}" role="img" aria-label="${EJ[k].texto} dibujado por calles de Madrid" preserveAspectRatio="xMinYMid meet"><polyline class="trazo" stroke-width="7" points="${r.map(p => ((p[0] - a) * q).toFixed(1) + ',' + ((c - p[1]) * q).toFixed(1)).join(' ')}"/></svg>`; }
 function sim() { const p = +$('part').value, d = +$('don').value, k = +$('kms').value, fee = Math.max(900, p * 4); $('oPart').textContent = nf(p); $('oDon').textContent = d + ' €'; $('oKms').textContent = k + ' km'; $('rCausa').textContent = nf(p * d) + ' €'; $('rKm').textContent = nf(p * k) + ' km'; $('rFee').textContent = nf(fee) + ' €'; $('rTot').textContent = nf(fee + p * d) + ' €'; }
 for (const i of ['part', 'don', 'kms']) $(i).oninput = sim; sim();
 function ve(primera) {
@@ -269,9 +270,9 @@ function ve(primera) {
 addEventListener('hashchange', () => ve());
 window.claude?.hot?.snapshot(() => ({ p: $('palabra').value, z: zona, zt: $('zona').value, km: $('km').value, v: vista }));
 async function arranca(d) {
-  try { let l; [indice, EJ, l] = await Promise.all(['indice', 'ejemplos', 'lugares'].map(f => fetch('datos/' + f + '.json').then(r => r.json()))); LUG.push(...l.map(([n, k, x, y]) => ({ n, k, x, y }))); LUG[0].k = -1; } catch { $('aviso').textContent = 'No se pudieron cargar los datos. Recarga la página.'; return; }
-  document.querySelectorAll('[data-dib]').forEach(e => e.innerHTML = dibujo(e.dataset.dib)); $('dibtodos').innerHTML = dibujo('todos', 12);
-  $('frase').innerHTML = CRIS.map(([p, k]) => `<figure>${dibujo(k, k === 'el' ? 32 : 13)}<figcaption><b>${p}</b>, ${nf(EJ[k].rutas[0].metros / 1000, 1)} km</figcaption></figure>`).join('');
+  try { let l; [indice, EJ, l] = await Promise.all(['datos/indice', 'ejemplos', 'datos/lugares'].map(f => fetch(f + '.json').then(r => r.json()))); LUG.push(...l.map(([n, k, x, y]) => ({ n, k, x, y }))); LUG[0].k = -1; } catch { $('aviso').textContent = 'No se pudieron cargar los datos. Recarga la página.'; return; }
+  document.querySelectorAll('[data-dib]').forEach(e => e.innerHTML = dibujo(e.dataset.dib)); $('dibtodos').innerHTML = dibujo('todos');
+  $('frase').innerHTML = CRIS.map(([p, k], i) => `<figure>${dibujo(k)}<figcaption><b>Corredor ${i + 1}</b>, ${nf(EJ[k].rutas[0].metros / 1000, 1)} km</figcaption></figure>`).join('');
   ve(true); mueve(false);
   if (d?.p && d.v !== 'empresas' && (norm(d.p) !== norm($('palabra').value) || d.zt !== $('zona').value)) { $('palabra').value = d.p; zona = d.z; $('zona').value = d.zt; $('km').value = d.km; chips(); $('oKm').textContent = d.km + ' km'; calcula(); }
 }

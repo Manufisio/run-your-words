@@ -6,6 +6,9 @@ Secciones: tu mensaje (`#mensaje`), CRIS contra el Cáncer (`#cris`) y empresas 
 ## Cómo funciona
 
 - `web/`: la página. Todo se calcula en el dispositivo de quien la usa. Sin servidor, claves ni servicios de pago.
+- `web/motor.js`: busca en el mapa calles que formen letras. Cada letra cuelga de una línea de subrayado, así quedan sueltas y todo es un solo trazo.
+- `web/lector.json`: red pequeña que puntúa si cada letra se lee. Se entrena con `herramientas/entrenar_lector.py`.
+- `marca/`: logo RYW.
 - `herramientas/preparar_osm.py`: descarta de OpenStreetMap lo que no se puede andar y prepara la red en cuadros de 8 km.
 - `.github/workflows/publicar.yml`: con cada cambio en `main`, descarga el mapa, prepara los datos y publica la web en la rama `gh-pages`.
   También se puede lanzar a mano desde la pestaña Actions para actualizar el mapa.
