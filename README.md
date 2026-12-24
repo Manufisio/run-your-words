@@ -1,7 +1,8 @@
 # Run Your Words (prototipo)
 
 Web que convierte una palabra en un recorrido que se puede hacer a pie y lo entrega en GPX para el reloj.
-Secciones: tu mensaje (`#mensaje`), CRIS contra el Cáncer (`#cris`) y empresas (`#empresas`).
+Páginas: tu mensaje y empresas (`#empresas`) en la portada, y la campaña de CRIS en `cris/`, donde el mapa se desbloquea al donar.
+Los pagos están en `servidor/`, preparados pero sin conectar: por ahora la página de CRIS es una demostración.
 
 ## Cómo funciona
 

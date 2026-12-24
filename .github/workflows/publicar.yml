@@ -23,6 +23,8 @@ jobs:
         run: curl -fsSL --retry 3 -o madrid.osm.pbf https://download.geofabrik.de/europe/spain/madrid-latest.osm.pbf && ls -la madrid.osm.pbf
       - name: Red a pie
         run: python herramientas/preparar_osm.py madrid.osm.pbf web/datos
+      - name: Página de CRIS y prueba del servidor de pagos
+        run: python herramientas/pagina_cris.py && node servidor/prueba.mjs
       - name: Publicar en gh-pages
         run: |
           cd web && touch .nojekyll && git init -q -b gh-pages

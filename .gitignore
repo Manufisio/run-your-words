@@ -1,3 +1,7 @@
 web/datos/
 *.pbf
 __pycache__/
+web/cris/
+node_modules/
+.wrangler/
+.dev.vars

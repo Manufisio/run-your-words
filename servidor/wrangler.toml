@@ -1,0 +1,11 @@
+name = "ryw-cris"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITIO = "https://manufisio.github.io/run-your-words/cris/"
+CORREO_DE = "CRIS y Run Your Words <mapas@DOMINIO-VERIFICADO>"
+
+[[kv_namespaces]]
+binding = "MAPAS"
+id = "PONER-AQUI-EL-ID"
