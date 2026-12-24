@@ -258,7 +258,7 @@ async function vuelta() {
 }
 function avisa() { const r = rutas[sel]; if (!r) return;
   const av = []; 
-  if (modo === 'libre') { const n = tapado() ? 0 : cruces(r.ruta); if (r.sitio !== undefined && r.lejos) av.push(`${r.sitio || 'Espacio abierto sin nombre'}, a ${nf(r.lejos / 1000, 1)} km de donde pediste.`); av.push(`Letras de ${Math.round(r.alto)} m. Ocupa un cuadrado de unos ${Math.ceil(r.lado / 10) * 10} m.`); if (r.alto < 36) av.push('Son pequeñas: con un reloj poco preciso pueden salir confusas. Sube la distancia si puedes.'); if (!tapado()) av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa. Mira la foto aérea antes de ir: puede haber árboles, cuestas o vallas.'); }
+  if (modo === 'libre') { const n = tapado() ? 0 : cruces(r.ruta); if (r.sitio !== undefined && r.lejos) av.push(`${r.sitio || 'Espacio abierto sin nombre'}, a ${nf(r.lejos / 1000, 1)} km de donde pediste.`); if (r.verde >= 0) av.push(r.verde < 8 ? 'En la foto aérea se ve despejado.' : 'En la foto aérea se ven arbustos o árboles sueltos que habrá que rodear.'); if (r.lejos > 3000) { const v = $('km'), c = +v.min < +v.value ? sitios(palabraRuta, v.min * 1000, 0)[0] : null; if (c && c.d < .6 * r.lejos) av.push(`Con ${nf(+v.min, v.min % 1 ? 1 : 0)} km y letras más pequeñas cabe más cerca, a ${nf(c.d / 1000, 1)} km.`); } av.push(`Letras de ${Math.round(r.alto)} m. Ocupa un cuadrado de unos ${Math.ceil(r.lado / 10) * 10} m.`); if (r.alto < 36) av.push('Son pequeñas: con un reloj poco preciso pueden salir confusas. Sube la distancia si puedes.'); if (!tapado()) av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa. Mira la foto antes de ir: puede haber cuestas o vallas.'); }
   else { const c = r.calles.find(c => c.n !== 'Camino sin nombre'), [a, b, z] = r.tipos, k = m => nf(m / 1000, 1) + ' km'; if (c && !tapado()) av.push('Sales de ' + titulo(c.n) + '.'); av.push(lee(r) + (lee(r)[0] === 'C' ? ': estas calles no dan para letras claras. Prueba con más kilómetros, con un barrio en cuadrícula o en una explanada.' : '.')); if (tapado() && r.lejos <= 1500) av.push(`Queda a menos de ${nf(Math.max(.5, Math.ceil(r.lejos / 500) / 2), 1)} km del punto que has elegido.`); if (r.lejos > 1500) av.push(`Está a ${nf(r.lejos / 1000, 1)} km de donde pediste: más cerca no hay calles para letras claras.`); av.push(`A pie: ${k(a)} por calles` + (z > 49 ? ` y ${k(z)} por paseos, sendas o caminos.` : '.')); if (b > 49) av.push(`Ojo: ${k(b)} por carretera sin datos de acera. Compruébalo antes.`); }
   $('aviso').textContent = av.join(' '); }
 const titulo = s => s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|El|Los|Y)(?= )/g, m => m.toLowerCase());
@@ -273,7 +273,7 @@ function consejo() {
 // Espacios abiertos más cercanos donde cabe el dibujo entero.
 function sitios(T, metros, g) {
   const A = Motor.abierto(T), t = g * Math.PI / 180, medio = metros / A.U * A.lado / 2 * (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t))) + 5, o = [];
-  for (const [x, y, m, n] of huecos) if (m >= medio) { const d = Math.hypot(x - zona.x, y - zona.y); if (d < 30000) o.push({ x, y, n, d, p: d + (n ? 0 : 700) }); }
+  for (const [x, y, m, n, v = -1] of huecos) if (m >= medio) { const d = Math.hypot(x - zona.x, y - zona.y); if (d < 30000) o.push({ x, y, n, d, v, p: d + (n ? 0 : 700) + (v < 0 ? 1500 : v * 60) }); }
   o.sort((a, b) => a.p - b.p); const f = []; for (const q of o) { if (f.length >= 4) break; if (f.filter(z => z.n && z.n === q.n).length < 1) f.push(q); } return f;
 }
 function cargando(t, a) { $('carga').hidden = !t; if (t) { $('cargaT').textContent = t; $('carga').querySelector('i').style.width = a * 100 + '%'; } $('dibuja').disabled = !!t && a < 1; }
@@ -282,7 +282,7 @@ function calcula() {
   if (!cubre(zona.x, zona.y)) { $('aviso').textContent = 'Esta versión solo cubre la Comunidad de Madrid.'; return; }
   if (modo === 'libre') {
     ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; const m = $('km').value * 1000, g = +$('giro').value, antes = sel, mk = (x, y, e) => ({ ...Motor.libre(texto, x, y, m, g), libre: texto, ...e });
-    const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa' })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d) }));
+    const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa' })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d), verde: q.v }));
     if (!l.length) { $('aviso').textContent = 'No hay ningún espacio abierto cerca donde quepa. Baja la distancia, o arrastra el mapa y colócalo tú.'; return; }
     rutas = l; sel = palabraRuta === texto && antes < l.length ? antes : 0; palabraRuta = texto; guarda(); muestra(false); return; }
   const id = ++pedido; tr?.terminate(); tr = new Worker('trabajador.js'); cargando('Buscando calles para «' + texto + '»…', .05);

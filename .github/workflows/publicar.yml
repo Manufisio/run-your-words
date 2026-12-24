@@ -25,6 +25,11 @@ jobs:
         run: python herramientas/preparar_osm.py madrid.osm.pbf web/datos
       - name: Espacios abiertos
         run: python herramientas/explanadas.py madrid.osm.pbf web/datos && ls -la web/datos/explanadas.json
+      - name: Descartar los arbolados con la foto aérea
+        run: |
+          pip install pillow
+          curl -fsSL -o memoria.json https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/datos/arbolado.json || echo '{}' > memoria.json
+          python herramientas/arbolado.py web/datos memoria.json
       - name: Página de CRIS y prueba del servidor de pagos
         run: python herramientas/pagina_cris.py && node servidor/prueba.mjs
       - name: Publicar en gh-pages

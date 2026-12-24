@@ -1,0 +1,23 @@
+"""Mira la foto aérea (PNOA, Instituto Geográfico Nacional) de cada espacio abierto y descarta los arbolados.
+Añade a cada sitio de explanadas.json el % cubierto por árboles y arbustos (-1 = no se pudo mirar).
+Uso: python arbolado.py web/datos [memoria.json]   La memoria evita volver a pedir fotos ya vistas."""
+import sys, json, io, os, time, urllib.request, numpy as np
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+D = sys.argv[1]; MEM = sys.argv[2] if len(sys.argv) > 2 else ''; TOPE = 22; t0 = time.time()
+E = json.load(open(f'{D}/explanadas.json')); mem = json.load(open(MEM)) if MEM and os.path.exists(MEM) else {}
+def mira(e):
+    x, y, m = e[:3]; k = f'{x}_{y}_{m}'
+    if mem.get(k, -1) >= 0: return k, mem[k]
+    n = max(40, m); u = f'https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:25830&BBOX={x-m},{y-m},{x+m},{y+m}&WIDTH={n}&HEIGHT={n}&FORMAT=image/jpeg'
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'run-your-words (github.com/Manufisio/run-your-words)'}), timeout=25) as r: a = np.asarray(Image.open(io.BytesIO(r.read())).convert('RGB'), float)
+            return k, round(100 * float(((a @ [.3, .59, .11]) < 95).mean()))
+        except Exception: time.sleep(1.5 * (i + 1))
+    return k, -1
+with ThreadPoolExecutor(4) as p: R = list(p.map(mira, E))
+S = [[*e[:4], c] for e, (_, c) in zip(E, R) if c <= TOPE]
+open(f'{D}/explanadas.json', 'w').write('[\n' + ',\n'.join(json.dumps(s, ensure_ascii=False, separators=(',', ':')) for s in S) + '\n]')
+json.dump({k: c for k, c in R if c >= 0}, open(f'{D}/arbolado.json', 'w'), separators=(',', ':'))
+print('mirados', len(E), 'sin foto', sum(c < 0 for _, c in R), 'descartados por árboles', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')
