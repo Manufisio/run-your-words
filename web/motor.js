@@ -150,7 +150,7 @@
       const u = util[util.length - 1];
       if (u && u[0] === q[0] && u[1] !== q[1]) {
         const E = R.ar[q[0]], c = E.p.length > 2 ? E.p[E.p.length >> 1] : [(E.p[0][0] + E.p[1][0]) / 2, (E.p[0][1] + E.p[1][1]) / 2];
-        if (Math.min(...TT.map(t => dSeg(c[0], c[1], t[0], t[1]))) > .05 * h) { util.pop(); continue; }
+        if (Math.min(...TT.map(t => dSeg(c[0], c[1], t[0], t[1]))) > .13 * h) { util.pop(); continue; }
       }
       util.push(q);
     }
@@ -260,6 +260,30 @@
     sal.sort((a, b) => a.nota - b.nota); const f = [];
     for (const s of sal) { if (f.every(z => Math.hypot(z.ruta[0][0] - s.ruta[0][0], z.ruta[0][1] - s.ruta[0][1]) > .5 * s.alto)) f.push(s); if (f.length >= 4) break; } return f;
   }
+  // ---------- Frase en varias líneas ----------
+  // Se corre en zigzag: una línea hacia la derecha y la siguiente hacia la izquierda, unidas por un lado.
+  // Así toda la frase es un solo trazo. Cada letra es un paseo cerrado, y por eso da igual el sentido.
+  const lineas = texto => limpia(texto).split(' ');
+  const LIB = { hueco: .42, pie: .3, aire: .35 }; // en espacio abierto se puede apretar más
+  const anchoLinea = (l, hu) => { let x = 0; for (const c of l) x += c === ' ' ? ESP : LETRAS[c][0][0] + hu; return x - hu; };
+  // Reparte las palabras en líneas para que el conjunto sea lo más cuadrado posible.
+  function parte(texto) {
+    const W = lineas(texto), n = W.length; if (n > 12) return W; let mj = null;
+    for (let m = 0; m < 1 << (n - 1); m++) { const L = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) L.push(W[i]); else L[L.length - 1] += ' ' + W[i]; const lado = Math.max(...L.map(l => anchoLinea(l, LIB.hueco)), 1 + LIB.pie + (L.length - 1) * (1 + LIB.pie + LIB.aire)) + .01 * L.length; if (!mj || lado < mj.lado) mj = { lado, L }; }
+    return mj.L;
+  }
+  function disenaFrase(texto, F = lineas(texto), o = { hueco: HUECO, pie: PIE, aire: .4 }) {
+    const an = F.map(f => anchoLinea(f, o.hueco)), An = Math.max(...an), D = 1 + o.pie + o.aire, r = [], total = F.join('').replace(/ /g, '').length; let hechas = 0;
+    F.forEach((f, i) => {
+      const y = -i * D, der = i % 2 === 0, L = []; let x = (An - an[i]) / 2;
+      for (const c of f) { if (c === ' ') { x += ESP; continue; } const [w, p] = LETRAS[c][0]; L.push(pares(p).map(q => [x + q[0] * w, q[1]])); x += w + o.hueco; }
+      for (let k = 0; k < L.length; k++) { const P = paseo(L[der ? k : L.length - 1 - k], o.pie, !hechas, ++hechas === total); r.push(...P.map(q => [q[0], q[1] + y])); }
+      if (i < F.length - 1) { const X = der ? An + .4 : -.4; r.push([X, y - o.pie], [X, y - D - o.pie]); }
+    });
+    const X = r.map(p => p[0]), Y = r.map(p => p[1]); return { pts: r, lineas: F, ancho: An, x0: Math.min(...X), x1: Math.max(...X), arriba: Math.max(...Y), abajo: Math.min(...Y) };
+  }
+  // Diseño para espacio abierto: frase de una o varias líneas en un solo trazo.
+  const abierto = texto => { const d = disenaFrase(texto, parte(texto), LIB); return { ...d, U: largo(d.pts), lado: Math.max(d.x1 - d.x0, d.arriba - d.abajo) }; };
   // Camino por el suelo entre dos letras, pegado a la línea recta.
   function enlace(R, a, b, h) {
     if (a === b) return { aris: [], des: 0 };
@@ -271,9 +295,9 @@
 
   // En una explanada no hacen falta calles: letras perfectas, centradas en (cx,cy).
   function libre(texto, cx, cy, metros, grados) {
-    const d = disena(texto), h = metros / largoUnidad(d), t = grados * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), r = [];
-    for (const [x, y] of d.letras.flatMap(l => l.pts)) { const u = (x - d.ancho / 2) * h, v = (y - .3) * h, p = [Math.round(cx + u * co - v * si), Math.round(cy + u * si + v * co)], q = r[r.length - 1]; if (!q || q[0] !== p[0] || q[1] !== p[1]) r.push(p); }
-    return { ruta: r, metros: largo(r), leg: 1, peor: 1, alto: h, calles: [], tipos: [0, 0, 0] };
+    const d = abierto(texto), h = metros / d.U, t = grados * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), mx = (d.x0 + d.x1) / 2, my = (d.arriba + d.abajo) / 2, r = [];
+    for (const [x, y] of d.pts) { const u = (x - mx) * h, v = (y - my) * h, p = [Math.round(cx + u * co - v * si), Math.round(cy + u * si + v * co)], q = r[r.length - 1]; if (!q || q[0] !== p[0] || q[1] !== p[1]) r.push(p); }
+    return { ruta: r, metros: largo(r), leg: 1, peor: 1, alto: h, lado: d.lado * h, lejos: 0, calles: [], tipos: [0, 0, 0] };
   }
   // Metros por tipo de vía: calle, carretera sin datos de acera, senda o camino.
   function tipos(R, aris) { const t = [0, 0, 0]; for (const [e] of aris) t[R.ar[e].t] += R.ar[e].l; return t.map(Math.round); }
@@ -305,6 +329,6 @@
     return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Run Your Words (prototipo)" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>' + esc(nombre) + '</name></metadata>\n<trk><name>' + esc(nombre) + '</name><type>running</type><trkseg>\n' +
       P.map(p => { const [o, a] = aLonLat(...p); return `<trkpt lat="${a.toFixed(6)}" lon="${o.toFixed(6)}"></trkpt>`; }).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
   }
-  const M = { CUADRO, LETRAS, preparaLector, lee, limpia, disena, largoUnidad, red, busca, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
+  const M = { abierto, parte, disenaFrase, CUADRO, LETRAS, preparaLector, lee, limpia, disena, largoUnidad, red, busca, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
   if (typeof module !== 'undefined') module.exports = M; else raiz.Motor = M;
 })(typeof self !== 'undefined' ? self : this);

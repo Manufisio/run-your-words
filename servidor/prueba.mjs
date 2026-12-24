@@ -1,6 +1,6 @@
 // Prueba el servidor con Stripe y el correo simulados.
 import assert from 'node:assert'; import fs from 'node:fs'; import { createHmac } from 'node:crypto';
-import w from './worker.mjs';
+import w, { valida } from './worker.mjs'; import Motor from '../web/motor.js';
 const kv = new Map(), env = { SITIO: 'https://manufisio.github.io/run-your-words/cris/', STRIPE_CLAVE: 'k', STRIPE_AVISOS: 'sec', CORREO_CLAVE: 'c', CORREO_DE: 'a@b.es', MAPAS: { get: async k => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v) } };
 let sesion = null, correos = [], falla = false;
 globalThis.fetch = async (u, o) => {
@@ -23,4 +23,5 @@ falla = true; assert.equal((await avisar(ev())).status, 500); falla = false;
 assert.equal((await avisar(ev())).status, 200); await avisar(ev()); assert.equal(correos.length, 1); // un solo correo
 const g = Buffer.from(correos[0].attachments[0].content, 'base64').toString(); assert.ok(g.includes('<trkpt') && g.includes('CÁNCER') && g.trim().endsWith('</gpx>'));
 m = await (await mapa(sesion.id)).json(); assert.equal(m.estado, 'pagado'); assert.deepEqual(m.recorridos[0].ruta, rec.ruta); assert.equal(m.recorridos.length, E.cancer.rutas.length);
+{ const F = 'CRIS CONTRA EL CANCER', L = { ...Motor.libre(F, 436200, 4474300, 4700, 0), libre: F, sitio: 'Casa de Campo', lejos: 900 }; const v = valida({ palabra: F, importe: 10, zona: 'x', recorridos: [L] }); assert.equal(v.recorridos[0].libre, F); assert.equal(v.recorridos[0].sitio, 'Casa de Campo'); }
 console.log('Servidor correcto: sin pago no hay mapa, firmas falsas rechazadas, un correo con el GPX por donativo.');
