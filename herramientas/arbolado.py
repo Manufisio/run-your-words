@@ -20,4 +20,16 @@ with ThreadPoolExecutor(4) as p: R = list(p.map(mira, E))
 S = [[*e[:4], c] for e, (_, c) in zip(E, R) if c <= TOPE]
 open(f'{D}/explanadas.json', 'w').write('[\n' + ',\n'.join(json.dumps(s, ensure_ascii=False, separators=(',', ':')) for s in S) + '\n]')
 json.dump({k: c for k, c in R if c >= 0}, open(f'{D}/arbolado.json', 'w'), separators=(',', ':'))
+# Los arbolados quedan marcados también en los mapas de zonas (valor 3), para avisar a quien los elija a mano.
+Z = {}; L = 8000
+for (x, y, m, *_), (_, c) in zip(E, R):
+    if c <= TOPE: continue
+    for i in range((x - m) // L, (x + m) // L + 1):
+        for j in range((y - m) // L, (y + m) // L + 1):
+            f = f'{D}/zonas_{i}_{j}.png'
+            if f not in Z: Z[f] = np.array(Image.open(f).convert('L')) if os.path.exists(f) else None
+            if Z[f] is None: continue
+            a, b = max(0, (x - m - i * L) // 10), max(0, ((j + 1) * L - y - m) // 10); q = Z[f][b:max(0, ((j + 1) * L - y + m) // 10 + 1), a:max(0, (x + m - i * L) // 10 + 1)]; q[q <= 50] = 150
+for f, a in Z.items():
+    if a is not None: Image.fromarray(a).save(f, optimize=True)
 print('mirados', len(E), 'sin foto', sum(c < 0 for _, c in R), 'descartados por árboles', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')

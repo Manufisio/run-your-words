@@ -14,7 +14,7 @@ function recorrido(r, palabra) {
   if (!r.ruta.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && Math.abs(p[0]) < 1.2e6 && p[1] > 3.9e6 && p[1] < 4.95e6)) return null;
   const m = Motor.largo(r.ruta); if (m < 200 || m > 40000) return null;
   return { ruta: r.ruta, metros: Math.round(m), leg: num(r.leg, 0, 1) ? r.leg : 1, peor: num(r.peor, 0, 1) ? r.peor : 1, alto: num(r.alto, 1, 5000) ? r.alto : 100, lejos: num(r.lejos, 0, 1e5) ? r.lejos : 0,
-    ...(r.libre && { libre: palabra, sitio: tx(r.sitio, 80), lado: num(r.lado, 1, 9999) ? r.lado : 100, verde: num(r.verde, 0, 100) ? r.verde : -1 }),
+    ...(r.libre && { libre: palabra, sitio: tx(r.sitio, 80), lado: num(r.lado, 1, 9999) ? r.lado : 100, verde: num(r.verde, 0, 100) ? r.verde : -1, mano: r.mano === true }),
     tipos: [0, 1, 2].map(i => num(r.tipos?.[i], 0, 1e5) ? r.tipos[i] : 0), calles: (Array.isArray(r.calles) ? r.calles : []).slice(0, 1).map(c => ({ n: tx(c?.n, 80), m: num(c?.m, 0, 1e5) ? c.m : 0 })) };
 }
 // El primero es el elegido. Los demás son las otras colocaciones de la misma palabra, incluidas en el donativo.
