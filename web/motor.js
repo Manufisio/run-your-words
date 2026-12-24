@@ -192,6 +192,22 @@
   // Los números y la Ñ tienen su propio lector, para no confundir el de las letras (el 5 y la S, el 0 y la O).
   const seLee = (Q, segs, c) => { const i = Q.ab.indexOf(c); return i >= 0 ? lee(Q, segs)[i] : Q.otro ? seLee(Q.otro, segs, c) : 1; };
 
+  // ---------- ¿Se parece de verdad? ----------
+  // Compara lo dibujado con la letra ideal, en alturas de letra: lo que falta, lo que sobra y lo que se tuerce.
+  // El lector por sí solo es demasiado optimista: reconoce garabatos que una persona no lee.
+  const unicos = p => { const v = new Set(), o = []; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], k = [a, b].map(q => q[0].toFixed(3) + ',' + q[1].toFixed(3)).sort().join('|'); if (v.has(k) || (a[0] === b[0] && a[1] === b[1])) continue; v.add(k); o.push([a, b, Math.atan2(b[1] - a[1], b[0] - a[0])]); } return o; };
+  function defecto(ideal, real) {
+    const U = unicos(ideal), V = unicos(real), ds = [];
+    for (const [A, B] of [[U, V], [V, U]]) for (const [a, b, g] of A) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / .05));
+      for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * (j + .5) / n, y = a[1] + (b[1] - a[1]) * (j + .5) / n; let m = 1; for (const [c, d, q] of B) { const z = dSeg(x, y, c, d) + .22 * Math.max(0, Math.abs(Math.sin(g - q)) - .17); if (z < m) m = z; } ds.push([m, L / n]); } }
+    ds.sort((a, b) => a[0] - b[0]); let W = 0, s = 0; for (const [d, w] of ds) { W += w; s += d * d * w; } let c = 0, p = 0; for (const [d, w] of ds) { c += w; if (c >= .93 * W) { p = d; break; } }
+    return { m: Math.sqrt(s / W), p };
+  }
+
+  // Letras que se confunden cuando falta una diagonal: si lo dibujado se parece igual o más a la otra, no vale.
+  const RIVAL = { R: 'A', K: 'HA', V: 'UO', W: 'U', X: 'HA', Z: '2', N: 'A', M: 'A', Y: 'U', G: 'C6', Q: 'O', D: 'O', 7: '1', 2: 'Z', 4: 'H', 6: 'G', 9: 'A' };
+  const confunde = (c, W, t, real, m) => [...(RIVAL[c] || '')].some(z => LETRAS[z].some(([, p]) => defecto(paseo(pares(p).map(q => [q[0] * W, q[1]]), t, false, false), real).m < m + .012));
+
   // ---------- Búsqueda en el mapa ----------
   const ANCHOS = [.8, 1, 1.2, 1.4];
   function opciones(c) { // formas y anchos de una letra, con muestras de sus trazos
@@ -201,7 +217,9 @@
       if (!o.some(z => z.v === v && z.W === W)) o.push({ v, W, k: Math.round(W * 10), P, m, n: m.length / 3, pie: P[0][0] });
     } }); return o;
   }
-  const TOPE = .3;
+  const TOPE = .3, c1 = 'NMÑWY';
+  // Límites puestos mirando cientos de dibujos: 2 = se lee bien, 1 = se reconoce, 0 = no se enseña.
+  const claridad = (med, peor, giro, rara) => med <= .042 && peor <= .07 && giro <= 12 && !rara ? 2 : med <= (giro > 12 ? .04 : .05) && peor <= (giro > 12 ? .065 : .08) && !(rara && giro > 12) ? 1 : 0;
   function busca(R, texto, cx, cy, metros, opc = {}) {
     const C = R.campos || (R.campos = campos(R)), Q = opc.lector, aviso = opc.aviso || (() => { }), rad = opc.radio || 1500, { F, W: CW, H: CH, x0: X0, y0: Y0 } = C;
     if (!R.rejilla) { const g = 60, m = new Map(); for (let n = 0; n < R.nx.length; n++) { if (!R.ady[n].length) continue; const k = Math.floor(R.nx[n] / g) * 1e6 + Math.floor(R.ny[n] / g); (m.get(k) || m.set(k, []).get(k)).push(n); } R.rejilla = { g, m }; }
@@ -240,7 +258,7 @@
         }
       } });
     filas.sort((a, b) => a.s - b.s); const el = [];
-    for (const c of filas) { if (el.every(e => Math.hypot(e.me - c.me, e.v - c.v) > .35 * c.h || Math.abs(e.g - c.g) > 7 || Math.abs(e.h - c.h) > .1 * c.h)) el.push(c); if (el.length >= (opc.n || 30)) break; }
+    for (const c of filas) { if (el.every(e => Math.hypot(e.me - c.me, e.v - c.v) > .35 * c.h || Math.abs(e.g - c.g) > 7 || Math.abs(e.h - c.h) > .1 * c.h)) el.push(c); if (el.length >= (opc.n || 60)) break; }
     // 2) Encaje real calle a calle. El lector elige la versión de cada letra que mejor se entiende.
     const sal = [];
     el.forEach((c, ci) => { aviso(.4 + .6 * ci / el.length);
@@ -251,9 +269,9 @@
         for (const k of cs) { if (res.length >= 9 || ya.size > 26) break; const u = pv.get(k.o) || 0; if (u >= 4) continue; pv.set(k.o, u + 1); ya.add(k);
           const P = paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1).map(t => aM(k.x + t[0] * h, k.y + t[1] * h)), r = encaja(R, R.rejilla, [P], h); if (!r || !r.ruta.length) continue;
           const id = r.ini + '-' + r.fin + '-' + r.ruta.length; if (res.some(z => z.id === id)) continue;
-          const Z = r.ruta.map(deM), xs = Z.map(t => t[0]), a = Math.min(...xs), b = Math.max(...xs), m = (a + b) / 2, sg = []; for (let i = 1; i < Z.length; i++) sg.push((Z[i - 1][0] - m) / h, (Z[i - 1][1] - v) / h, (Z[i][0] - m) / h, (Z[i][1] - v) / h);
-          const i0 = Z[0], f0 = Z[Z.length - 1]; if (l) sg.push(-1.2, (i0[1] - v) / h, (i0[0] - m) / h, (i0[1] - v) / h); if (l < n - 1) sg.push((f0[0] - m) / h, (f0[1] - v) / h, 1.2, (f0[1] - v) / h);
-          const pr = seLee(Q, sg, cc), id0 = largo(P), ro = Math.max(0, largo(r.ruta) / id0 - 1.04); res.push({ id, r, a, b, i0, f0, c: Math.min(4.5, -Math.log(pr + 1e-4)) + 2 * k.s + 3.5 * ro, pr }); }
+          const Z = r.ruta.map(deM), xs = Z.map(t => t[0]), a = Math.min(...xs), b = Math.max(...xs);
+          const i0 = Z[0], f0 = Z[Z.length - 1], df = defecto(paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1), Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h])); if (k.o.v && c1.includes(cc)) df.rara = 1; // formas sin diagonal (la N como un arco): se reconocen, pero no son claras
+          if (df.m < .16 && !confunde(cc, k.o.W, tp + (k.y - v) / h, Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h]), df.m)) res.push({ id, r, a, b, i0, f0, df, c: 10 * df.m + 90 * df.m * df.m }); }
         return res; });
       if (letras.some(l => !l.length)) return;
       // Elegir una versión por letra, con hueco suficiente entre ellas y enlace recto.
@@ -263,17 +281,15 @@
         for (let l = 1; l < n; l++) D = letras[l].map(k => { let m = null; for (const e of D) { if (!e) continue; const j = e.t[l - 1], hu = (k.a - j.b) / h - L[l].esp / 10; if (hu < .22 || hu > 1.1) continue; const z = e.c + k.c + (veto.get(j.id + '|' + k.id) || 0) + 1.2 * Math.max(0, .4 - hu) + .8 * Math.max(0, hu - .7) + 4 * Math.abs(k.i0[1] - j.f0[1]) / h; if (!m || z < m.c) m = { c: z, t: [...e.t, k] }; } return m; });
         const m = D.filter(Boolean).sort((a, b) => a.c - b.c)[0]; if (!m) return;
         let mal = false; const aris = [...m.t[0].r.aris];
-        for (let l = 1; l < n; l++) { const j = m.t[l - 1], k = m.t[l], e = enlace(R, j.r.fin, k.r.ini, h); if (!e || e.des > .16) { veto.set(j.id + '|' + k.id, e ? 6 * e.des : 50); mal = true; if (vuelta < 4) break; if (!e) return; } aris.push(...e.aris, ...k.r.aris); }
+        for (let l = 1; l < n; l++) { const j = m.t[l - 1], k = m.t[l], e = enlace(R, j.r.fin, k.r.ini, h); if (!e || e.des > .1) { veto.set(j.id + '|' + k.id, e ? 6 * e.des : 50); mal = true; if (vuelta < 4) break; if (!e) return; } aris.push(...e.aris, ...k.r.aris); }
         if (mal && vuelta < 4) continue;
         const ruta = []; for (const [e, s] of aris) { const E = R.ar[e], p = E.a === s ? E.p : [...E.p].reverse(); for (const x of p) { const u = ruta[ruta.length - 1]; if (!u || u[0] !== x[0] || u[1] !== x[1]) ruta.push(x); } }
-        // Lectura final con el subrayado real. Las vecinas se separan por el hueco, como hace la vista.
-        const Z = ruta.map(deM), pr = m.t.map((k, l) => { const c0 = (k.a + k.b) / 2, sg = []; for (let i = 1; i < Z.length; i++) if (Math.max(Z[i][1], Z[i - 1][1]) < v - .22 * h || (Math.max(Z[i][0], Z[i - 1][0]) < k.b + .14 * h && Math.min(Z[i][0], Z[i - 1][0]) > k.a - .14 * h)) sg.push((Z[i - 1][0] - c0) / h, (Z[i - 1][1] - v) / h, (Z[i][0] - c0) / h, (Z[i][1] - v) / h); return seLee(Q, sg, L[l].c); });
-        const me = largo(ruta), co2 = pr.map(p => Math.min(4.5, -Math.log(p + 1e-4))), peor = Math.max(...co2), med = co2.reduce((a, b) => a + b) / n, geo = m.t.reduce((a, k) => a + k.c, 0) / n;
-        sal.push({ ruta, aris, metros: me, alto: h, giro: c.g, pr, leg: pr.reduce((a, b) => a + b) / n, peor: Math.min(...pr), lejos: c.lejos, th, nota: med + .7 * peor + .5 * geo + 3 * Math.max(0, Math.abs(me / metros - 1) - .12) + .15 * c.lejos / rad + .15 * Math.abs(c.g) / 36 }); return;
+        const me = largo(ruta), D2 = m.t.map(k => k.df.m), peor = Math.max(...D2), med = D2.reduce((a, b) => a + b) / n, g = Math.abs(c.g);
+        const cl = claridad(med, peor, g, m.t.some(k => k.df.rara)); sal.push({ ruta, aris, metros: me, alto: h, giro: c.g, med, peor0: peor, cl, leg: [.4, .9, 1][cl], peor: [.1, .5, 1][cl], lejos: c.lejos, th, nota: (cl === 2 ? 0 : .05) + med + .5 * peor + .03 * Math.max(0, g - 8) / 28 + .1 * Math.max(0, Math.abs(me / metros - 1) - .15) + .01 * c.lejos / rad }); return;
       }
     });
     sal.sort((a, b) => a.nota - b.nota); const f = [];
-    for (const s of sal) { if (f.every(z => Math.hypot(z.ruta[0][0] - s.ruta[0][0], z.ruta[0][1] - s.ruta[0][1]) > .5 * s.alto)) f.push(s); if (f.length >= 4) break; } return f;
+    for (const s of sal) { if (!opc.todo && !s.cl) continue; if (f.every(z => Math.hypot(z.ruta[0][0] - s.ruta[0][0], z.ruta[0][1] - s.ruta[0][1]) > .5 * s.alto)) f.push(s); if (f.length >= 4) break; } return f;
   }
   // ---------- Frase en varias líneas ----------
   // Se corre en zigzag: una línea hacia la derecha y la siguiente hacia la izquierda, unidas por un lado.

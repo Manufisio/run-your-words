@@ -29,7 +29,8 @@ def main():
                 if not ab and not ce: continue
                 (no if ce else si).append(wkb.create_multipolygon(o)); duro = cierre or 'building' in t or 'aeroway' in t or 'water' in t or any(t.get(k) in v - ARBOL.get(k, set()) for k, v in NO.items())
                 if ce: arb.append(not duro)
-                if ab and not ce and t.get('name') and t.get('leisure') in ('park', 'common', 'recreation_ground', 'fairground'): nom.append((t['name'], len(si) - 1))
+                playa = t.get('natural') == 'beach'; n = t.get('name') or ('Playa' if playa else '')
+                if ab and not ce and n and (playa or t.get('place') == 'square' or t.get('leisure') in ('park', 'common', 'recreation_ground', 'fairground')): nom.append((n, len(si) - 1))
             elif o.is_way():
                 h = (t.get('highway') or '').replace('_link', '')
                 if h in CALLES or (h in ('cycleway',) and t.get('foot') == 'no'): g = 3 if h in ('motorway', 'trunk', 'primary', 'secondary') else 2; c = 2 if h in ('motorway', 'trunk') else 4

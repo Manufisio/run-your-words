@@ -31,7 +31,7 @@
       "foto": { "tipo": "wms", "url": "https://www.ign.es/wms-inspire/pnoa-ma", "capa": "OI.OrthoimageCoverage", "autor": "PNOA © Instituto Geográfico Nacional", "arboles": true }
     },
     {
-      "id": "bilbao", "nombre": "Bilbao", "publicada": false, "epsg": 25830,
+      "id": "bilbao", "nombre": "Bilbao", "publicada": true, "epsg": 25830,
       "extracto": "europe/spain/pais-vasco", "caja": [-3.12, 43.17, -2.8, 43.42], "recorta": true,
       "inicio": { "n": "Indautxu", "lon": -2.9405, "lat": 43.2615 },
       "foto": { "tipo": "wms", "url": "https://www.ign.es/wms-inspire/pnoa-ma", "capa": "OI.OrthoimageCoverage", "autor": "PNOA © Instituto Geográfico Nacional", "arboles": true }

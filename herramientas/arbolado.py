@@ -11,7 +11,7 @@ def mira(e):
     x, y, m = e[:3]; k = f'{x}_{y}_{m}'
     if mem.get(k, -1) >= 0: return k, mem[k]
     n = max(40, m); u = f'{URL}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={CAPA}&STYLES=&CRS=EPSG:{EPSG}&BBOX={x-m},{y-m},{x+m},{y+m}&WIDTH={n}&HEIGHT={n}&FORMAT=image/jpeg'
-    for i in range(3):
+    for i in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'run-your-words (github.com/Manufisio/run-your-words)'}), timeout=25) as r: a = np.asarray(Image.open(io.BytesIO(r.read())).convert('RGB'), float)
             return k, round(100 * float(((a @ [.3, .59, .11]) < 95).mean()))

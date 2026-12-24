@@ -87,7 +87,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;disp
 <div id="cajaCris" hidden><span class="et">Qué quieres correr</span><div class="chips" id="chips"></div></div>
 <div id="cajaCiudad" hidden><label for="ciudad">Ciudad</label><select id="ciudad"></select></div>
 <div class="zona"><label for="zona">Barrio, municipio o calle</label><input type="text" id="zona" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista" value="Barrio de Salamanca"><div class="lista" id="lista" role="listbox" hidden></div><button class="yo" id="yo">Usar mi ubicación</button></div>
-<div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="true" data-m="red">Calles y caminos</button><button aria-pressed="false" data-m="libre">Parque o explanada</button></div></div>
+<div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="false" data-m="libre">Parque o explanada</button><button aria-pressed="true" data-m="red">Calles y caminos</button></div><p class="pq">En un parque las letras salen perfectas. Por calles, solo en barrios de cuadrícula: si no se leen, no te las enseñamos.</p></div>
 <div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="24" step="1" value="10"><p class="pq" id="consejo"></p></div>
 <div id="cajaLejos" hidden><label for="alcance">Hasta dónde te mueves para correr</label><select id="alcance"><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select></div>
 <div id="cajaGiro" hidden><label for="giro">Giro <output id="oGiro" style="float:right">0°</output></label><input type="range" id="giro" min="-90" max="90" step="5" value="0"><p class="pq">Si prefieres otro sitio, arrastra el mapa y pulsa «Dibujar en esta zona». En rojo, zonas bloqueadas: edificios, agua, cultivos o terreno privado. En verde, arbolado.</p></div>
@@ -147,7 +147,7 @@ const vaA = id => { recuerda(l => l.setItem('ryw-ciudad', id)); const u = new UR
 let LUG = [{ n: CIU.inicio.n, ...(([x, y]) => ({ x: Math.round(x), y: Math.round(y) }))(Motor.aUTM(CIU.inicio.lon, CIU.inicio.lat)) }];
 const CRIS = [['CRIS', 'cris'], ['CONTRA', 'contra'], ['EL', 'el'], ['CÁNCER', 'cancer']];
 const FRASE = 'CRIS CONTRA EL CÁNCER', LETRA = 45; // altura de letra recomendada en espacio abierto, en metros
-let huecos = [], indice = [], calles = null, EJ = {}, rutas = [], sel = 0, zona = LUG[0], vista = 'mensaje', palabraRuta = '', deseo = null, pedido = 0, tr = null, foto = false, anim = 1, modo = 'red';
+let huecos = [], indice = [], calles = null, EJ = {}, rutas = [], sel = 0, zona = LUG[0], vista = 'mensaje', palabraRuta = '', deseo = null, elegido = '', nota = '', pedido = 0, tr = null, foto = false, anim = 1, modo = 'red';
 const est = { mensaje: null, cris: null };
 // Página propia de una causa: cris/index.html se genera a partir de esta con data-campana="cris".
 const CAMPANA = document.documentElement.dataset.campana || '';
@@ -290,7 +290,7 @@ function fiable(r) {
       if (!(r.verde >= 0)) { f++; pq.push('Falta la foto aérea para revisar los árboles.'); } else if (r.verde < 8) pq.push(r.verde < 4 ? 'En la foto aérea se ve despejado.' : 'En la foto aérea se ve abierto, con arbustos sueltos.'); else { if (r.verde >= 12) f++; pq.push(r.verde >= 12 ? 'En la foto aérea hay arbustos o árboles sueltos que tendrás que rodear.' : 'En la foto aérea se ve algún arbusto suelto.'); } }
     if (r.alto < 40) { f++; pq.push(`Letras de ${Math.round(r.alto)} m, cerca del mínimo: con mala señal GPS pueden salir confusas.`); }
   } else { const l = lee(r)[0], b = r.tipos[1], z = r.tipos[2];
-    if (l === 'C') { f += 2; pq.push('Estas calles no dan para letras claras.'); } else pq.push(lee(r) + '.'); if (lee(r) === 'Se reconoce') f++;
+    if (l === 'C') { f += 2; pq.push('Estas calles no dan para letras claras.'); } else pq.push(lee(r) + '.'); if (lee(r) === 'Se reconoce') { f++; pq.push('Sale inclinada o con alguna letra simplificada.'); }
     if (b > 49) { f += b > 400 ? 2 : 1; pq.push(`${k(b)} van por carretera sin datos de acera.`); } else pq.push('Todo va por calles, paseos o caminos a pie.'); if (z > r.metros * .4) { f++; pq.push(`${k(z)} son sendas o caminos, con peor información.`); } }
   const n = f > 1 ? 'baja' : f ? 'media' : 'alta'; return { n, t: 'Fiabilidad ' + n, pq };
 }
@@ -301,7 +301,7 @@ function avisa() { const r = rutas[sel]; if (!r) return;
   const av = [], q = fiable(r), v = $('km'), b = [];
   if (r.mano) b.push(['Buscar un sitio válido cerca', aAuto]);
   else if (modo === 'libre' && r.lejos > 3000 && +v.min < +v.value) { const c = cabe(palabraRuta, +v.value - .5, .6 * r.lejos); if (c) b.push([`Más cerca: ${kmTxt(c.km)} de carrera, a ${nf(c.q.d / 1000, 1)} km`, () => fijaKm(c.km)]); }
-  cartel(q.n, q.t, q.pq.join(' '), b);
+  cartel(q.n, q.t, nota + q.pq.join(' '), b);
   if (modo === 'libre') { const n = tapado() ? 0 : cruces(r.ruta); if (r.sitio !== undefined && r.lejos) av.push(`${r.sitio || 'Espacio abierto sin nombre'}, a ${nf(r.lejos / 1000, 1)} km de ${zona.yo ? 'ti' : 'donde pediste'}.`); av.push(`Letras de ${Math.round(r.alto)} m. Ocupa un cuadrado de unos ${Math.ceil(r.lado / 10) * 10} m.`); if (!tapado() && q.n !== 'no') av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa. Los mapas no saben de cuestas, obras ni horarios.'); }
   else { const c = r.calles.find(c => c.n !== 'Camino sin nombre'), [a, , z] = r.tipos, k = m => nf(m / 1000, 1) + ' km'; if (c && !tapado()) av.push('Sales de ' + titulo(c.n) + '.'); if (tapado() && r.lejos <= 1500) av.push(`Queda a menos de ${nf(Math.max(.5, Math.ceil(r.lejos / 500) / 2), 1)} km del punto que has elegido.`); if (r.lejos > 1500) av.push(`Está a ${nf(r.lejos / 1000, 1)} km de donde pediste: más cerca no hay calles para letras claras.`); av.push(`A pie: ${k(a)} por calles` + (z > 49 ? ` y ${k(z)} por paseos, sendas o caminos.` : '.')); }
   $('aviso').textContent = av.join(' '); candado(); }
@@ -331,33 +331,34 @@ function sitios(T, metros, g, max = +$('alcance').value * 1000) {
   o.sort((a, b) => a.p - b.p); const f = []; for (const q of o) { if (f.length >= 4) break; if (f.filter(z => z.n && z.n === q.n).length < 1) f.push(q); } return f;
 }
 function cargando(t, a) { $('carga').hidden = !t; if (t) { $('cargaT').textContent = t; $('carga').querySelector('i').style.width = a * 100 + '%'; } $('dibuja').disabled = !!t && a < 1; }
-function calcula() {
+function calcula(cambio) {
+  if (cambio !== true) { nota = ''; if (!elegido && modo === 'red') { ponModo('libre'); consejo(); } }
   const texto = Motor.limpia($('palabra').value); if (!texto) { $('consejo').textContent = 'Escribe al menos una letra o un número.'; $('palabra').focus(); return; }
   if (!cubre(zona.x, zona.y)) { cargando(''); return nada('Zona sin cubrir', `De momento solo hay mapas de: ${Ciudades.LISTA.filter(c => c.publicada || c === CIU).map(c => c.nombre).join(', ')}. Elige allí un barrio o una calle.`, []); }
   if (modo === 'libre') {
     ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; const m = $('km').value * 1000, g = +$('giro').value, antes = sel, mk = (x, y, e, f = 1) => ({ ...Motor.libre(texto, x, y, m * f, g), libre: texto, ...e });
     const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa', mano: true })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d), verde: q.v }, q.f));
-    if (!l.length) return noCabe(texto, m / 1000);
+    if (!l.length) { if (!elegido && !$('modos').querySelector('[data-m=red]').disabled) { nota = 'Cerca no hay un parque donde quepa, así que te lo hemos puesto por calles. '; ponModo('red'); deseo = null; consejo(); return calcula(true); } return noCabe(texto, m / 1000); }
     rutas = l; sel = palabraRuta === texto && antes < l.length ? antes : 0; palabraRuta = texto; guarda(); muestra(false); return; }
   const id = ++pedido; tr?.terminate(); tr = new Worker('trabajador.js'); cargando('Buscando calles para «' + texto + '»…', .05);
   tr.onerror = () => { cargando(''); $('dibuja').disabled = false; $('aviso').textContent = 'No se pudo calcular. Recarga la página y vuelve a probar.'; };
   tr.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.avance) return cargando(m.lejos ? 'Cerca no se lee bien. Busco un poco más lejos…' : 'Buscando calles para «' + texto + '»…', Math.min(.99, m.avance));
-    cargando(''); $('dibuja').disabled = false; if (m.fallo) { $('aviso').textContent = 'No se pudieron cargar las calles. Vuelve a probar.'; return; } if (!m.rutas.length) { const v = +$('km').value, s = v + 2 <= 24 ? v + 2 : 0; return nada('En tu zona no es posible', `Con ${kmTxt(v)} no hay calles para estas letras a menos de 3 km de ${zona.yo ? 'ti' : zona.n}. Puedes hacer esto:`, [['Hacerlo en un parque', () => $('modos').querySelector('[data-m=libre]').click()], ...(s ? [['Probar con ' + kmTxt(s), () => fijaKm(s)]] : [])]); }
+    cargando(''); $('dibuja').disabled = false; if (m.fallo) { $('aviso').textContent = 'No se pudieron cargar las calles. Vuelve a probar.'; return; } if (!m.rutas.length && !nota) { ponModo('libre'); const d = deseo; deseo = null; consejo(); if (sitios(texto, $('km').value * 1000, 0)[0]) { nota = `Por las calles de ${zona.yo ? 'tu zona' : zona.n} no salen letras que se lean, así que te lo hemos puesto en un parque. `; elegido = ''; return calcula(true); } ponModo('red'); deseo = d; consejo(); } if (!m.rutas.length) { const v = +$('km').value, s = v + 2 <= 24 ? v + 2 : 0; return nada('En tu zona no es posible', `Con ${kmTxt(v)}, las calles no dan letras que se lean a menos de 3 km de ${zona.yo ? 'ti' : zona.n}. Puedes hacer esto:`, [['Hacerlo en un parque', () => $('modos').querySelector('[data-m=libre]').click()], ...(s ? [['Probar con ' + kmTxt(s), () => fijaKm(s)]] : [])]); }
     rutas = m.rutas; sel = 0; palabraRuta = texto; guarda(); muestra(true); };
   tr.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros: $('km').value * 1000, indice, datos: DAT });
 }
 const guarda = () => est[vista === 'cris' ? 'cris' : 'mensaje'] = { rutas, sel, palabraRuta, zona, palabra: $('palabra').value, km: $('km').value, zt: $('zona').value, modo };
 function pon(e) { ponModo(e.modo || 'red'); rutas = e.rutas; sel = 0; palabraRuta = e.palabraRuta; zona = e.zona; $('palabra').value = e.palabra; $('km').value = e.km; $('zona').value = e.zt; $('aviso').textContent = ''; chips(); const q = deseo; deseo = +e.km; consejo(); deseo = q; muestra(false); }
 const deEj = (k, p) => ({ rutas: EJ[k].rutas, palabraRuta: EJ[k].texto, zona: LUG[0], palabra: p, km: EJ[k].km, zt: LUG[0].n });
-$('dibuja').onclick = calcula; $('palabra').oninput = consejo; $('palabra').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); calcula(); } }; $('km').oninput = () => { deseo = +$('km').value; consejo(); }; $('km').onchange = () => { if (modo === 'libre') calcula(); }; $('alcance').onchange = calcula;
+$('dibuja').onclick = () => calcula(); $('palabra').oninput = consejo; $('palabra').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); calcula(); } }; $('km').oninput = () => { deseo = +$('km').value; consejo(); }; $('km').onchange = () => { if (modo === 'libre') calcula(); }; $('alcance').onchange = () => calcula();
 $('aqui').onclick = () => { zona = { n: 'Zona del mapa', x: V.x, y: V.y, manual: true }; $('zona').value = 'Zona elegida en el mapa'; $('aqui').hidden = true; calcula(); };
-function chips() { $('chips').replaceChildren(...[[FRASE, 'frase'], ...CRIS].map(([p, k]) => { const b = document.createElement('button'); b.textContent = k === 'frase' ? 'La frase entera' : 'Solo ' + p; b.setAttribute('aria-pressed', norm($('palabra').value) === norm(p)); b.onclick = () => { $('palabra').value = p; sel = 0; if (k === 'frase') ponModo('libre'); chips(); consejo(); if (CIU.ejemplos && zona === LUG[0] && modo === 'red' && deseo === null) { pon(deEj(k, p)); guarda(); } else calcula(); }; return b; })); }
+function chips() { $('chips').replaceChildren(...[[FRASE, 'frase'], ...CRIS].map(([p, k]) => { const b = document.createElement('button'); b.textContent = k === 'frase' ? 'La frase entera' : 'Solo ' + p; b.setAttribute('aria-pressed', norm($('palabra').value) === norm(p)); b.onclick = () => { $('palabra').value = p; sel = 0; if (k === 'frase') ponModo('libre'); chips(); consejo(); if (CIU.ejemplos && EJ[k] && zona === LUG[0] && modo === 'red' && deseo === null) { pon(deEj(k, p)); guarda(); } else calcula(); }; return b; })); }
 function empiezaCris() { zona = LUG[0]; $('zona').value = zona.n; $('palabra').value = FRASE; deseo = null; rutas = []; sel = 0; ponModo('libre'); chips(); consejo(); calcula(); }
 
 // ---------- zona ----------
 let sug = [], act = -1;
 function ponModo(m) { modo = m; document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('cajaGiro').hidden = m !== 'libre' || tapado(); $('cajaLejos').hidden = m !== 'libre'; }
-document.querySelectorAll('#modos button').forEach(b => b.onclick = () => { ponModo(b.dataset.m); deseo = null; consejo(); if (modo === 'libre' && vista !== 'cris' && !foto && !$('sat').hidden) $('sat').click(); calcula(); });
+document.querySelectorAll('#modos button').forEach(b => b.onclick = () => { elegido = b.dataset.m; ponModo(b.dataset.m); deseo = null; consejo(); if (modo === 'libre' && vista !== 'cris' && !foto && !$('sat').hidden) $('sat').click(); calcula(); });
 $('giro').oninput = () => { $('oGiro').textContent = $('giro').value + '°'; calcula(); };
 { const L = Ciudades.LISTA.filter(c => c.publicada || c === CIU); $('ciudad').replaceChildren(...L.map(c => new Option(c.nombre, c.id, c === CIU, c === CIU))); $('cajaCiudad').hidden = L.length < 2; $('ciudad').onchange = () => vaA($('ciudad').value); $('zonaCubierta').textContent = L.map(c => c.nombre).join(', '); $('zona').value = LUG[0].n; }
 $('yo').onclick = () => { const b = $('yo'), no = t => { b.disabled = false; b.textContent = 'Usar mi ubicación'; $('consejo').textContent = t; };
@@ -391,7 +392,7 @@ $('png').onclick = () => { if (vista === 'cris' && !abiertos.has(clave(rutas[sel
   g.strokeStyle = '#fff'; g.lineWidth = 15; g.beginPath(); r.ruta.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...T(...p))); g.stroke(); g.fillStyle = '#c8371f'; g.fillRect(0, 850, 1080, 230); g.fillStyle = '#fff'; g.font = '700 92px "Barlow Condensed","Arial Narrow",sans-serif'; const pal = Motor.limpia($('palabra').value) === palabraRuta && !/[^\p{L}\d ]/u.test($('palabra').value) ? $('palabra').value.toUpperCase() : palabraRuta; for (let z = 92; z > 30 && g.measureText(pal).width > 920; z -= 4) g.font = `700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`; g.fillText(pal, 80, 955); g.font = '500 38px Barlow,sans-serif'; g.fillText(nf(r.metros / 1000, 1) + ' km' + (vista === 'cris' ? ' por la investigación contra el cáncer' : ''), 80, 1015); k.toBlob(z => guardaArchivo(nombre() + '.png', z), 'image/png'); };
 
 // ---------- dibujos, simulador y vistas ----------
-function dibujo(k) { const { ruta: r, alto } = EJ[k].rutas[0], X = r.map(p => p[0]), Y = r.map(p => p[1]), a = Math.min(...X), c = Math.max(...Y), q = 100 / alto, w = (Math.max(...X) - a) * q, h = (c - Math.min(...Y)) * q; return `<svg viewBox="-5 -5 ${(w + 10).toFixed(0)} ${(h + 10).toFixed(0)}" role="img" aria-label="${EJ[k].texto} dibujado por calles de Madrid" preserveAspectRatio="xMinYMid meet"><polyline class="trazo" stroke-width="7" points="${r.map(p => ((p[0] - a) * q).toFixed(1) + ',' + ((c - p[1]) * q).toFixed(1)).join(' ')}"/></svg>`; }
+function dibujo(k) { const e = EJ[k] || { texto: k.toUpperCase(), rutas: [Motor.libre(k.toUpperCase(), 0, 0, 1500, 0)] }, { ruta: r, alto } = e.rutas[0], X = r.map(p => p[0]), Y = r.map(p => p[1]), a = Math.min(...X), c = Math.max(...Y), q = 100 / alto, w = (Math.max(...X) - a) * q, h = (c - Math.min(...Y)) * q; return `<svg viewBox="-5 -5 ${(w + 10).toFixed(0)} ${(h + 10).toFixed(0)}" role="img" aria-label="${e.texto} ${EJ[k] ? 'dibujado por calles de Madrid' : 'en un solo trazo'}" preserveAspectRatio="xMinYMid meet"><polyline class="trazo" stroke-width="7" points="${r.map(p => ((p[0] - a) * q).toFixed(1) + ',' + ((c - p[1]) * q).toFixed(1)).join(' ')}"/></svg>`; }
 function sim() { const p = +$('part').value, d = +$('don').value, k = +$('kms').value, fee = Math.max(900, p * 4); $('oPart').textContent = nf(p); $('oDon').textContent = d + ' €'; $('oKms').textContent = k + ' km'; $('rCausa').textContent = nf(p * d) + ' €'; $('rKm').textContent = nf(p * k) + ' km'; $('rFee').textContent = nf(fee) + ' €'; $('rTot').textContent = nf(fee + p * d) + ' €'; }
 for (const i of ['part', 'don', 'kms']) $(i).oninput = sim; sim();
 function ve(primera) {
@@ -399,7 +400,7 @@ function ve(primera) {
   const h = CAMPANA || location.hash.slice(1), n = ['mensaje', 'cris', 'empresas'].includes(h) ? h : 'mensaje'; if (n !== vista || primera) { if (!primera && vista !== 'empresas') guarda(); vista = n; }
   document.querySelectorAll('[data-v]').forEach(s => s.hidden = s.dataset.v !== n); document.querySelectorAll('header nav a').forEach(a => a.hash === '#' + n ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('taller').hidden = n === 'empresas'; $('cajaCris').hidden = n !== 'cris'; candado(); $('cajaPalabra').hidden = $('precio').hidden = n === 'cris';
-  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else if (CIU.ejemplos) pon(deEj('casate', 'CÁSATE')); else { $('palabra').value = 'CÁSATE'; $('zona').value = zona.n; ponModo('red'); consejo(); calcula(); } }
+  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else if (CIU.ejemplos) pon(deEj('casate', 'CÁSATE')); else { $('palabra').value = 'CÁSATE'; $('zona').value = zona.n; ponModo('libre'); consejo(); calcula(); } }
   if (!primera) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => ve());

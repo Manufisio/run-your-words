@@ -14,7 +14,7 @@ onmessage = async ev => {
     const prueba = async (radio, a, b, lejos) => { const R = await trae(Math.round(radio + extra)); return Motor.busca(R, texto, x, y, metros, { lector, radio, aviso: p => postMessage({ id, avance: a + (b - a) * p, lejos }) }).map(k => ({ ruta: k.ruta, metros: k.metros, leg: k.leg, peor: k.peor, alto: k.alto, lejos: Math.round(k.lejos), calles: Motor.calles(R, k.aris), tipos: Motor.tipos(R, k.aris) })); };
     let s = await prueba(1500, .05, .5);
     // Si cerca no hay calles para letras claras, se busca más lejos.
-    if (!s.length || s[0].peor < .6) { const t = await prueba(3200, .5, 1, true), v = q => q.leg + q.peor - q.lejos / 12000; s = [...s, ...t].sort((a, b) => v(b) - v(a)); const f = []; for (const q of s) if (f.length < 4 && f.every(z => Math.hypot(z.ruta[0][0] - q.ruta[0][0], z.ruta[0][1] - q.ruta[0][1]) > 80)) f.push(q); s = f; }
+    if (!s.length) { const t = await prueba(2600, .5, 1, true), v = q => q.leg + q.peor - q.lejos / 12000; s = [...s, ...t].sort((a, b) => v(b) - v(a)); const f = []; for (const q of s) if (f.length < 4 && f.every(z => Math.hypot(z.ruta[0][0] - q.ruta[0][0], z.ruta[0][1] - q.ruta[0][1]) > 80)) f.push(q); s = f; }
     postMessage({ id, rutas: s });
   } catch (e) { postMessage({ id, fallo: String(e.message || e) }); }
 };
