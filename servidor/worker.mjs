@@ -8,21 +8,27 @@ const MIN = 5, MAX = 3000, DIAS = 60 * 60 * 24 * 60;
 const json = (d, estado, cors) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
 
+const tx = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+function recorrido(r) {
+  if (!Array.isArray(r?.ruta) || r.ruta.length < 5 || r.ruta.length > 3000) return null;
+  if (!r.ruta.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && Math.abs(p[0]) < 1.2e6 && p[1] > 3.9e6 && p[1] < 4.95e6)) return null;
+  const m = Motor.largo(r.ruta); if (m < 500 || m > 40000) return null;
+  return { ruta: r.ruta, metros: Math.round(m), leg: num(r.leg, 0, 1) ? r.leg : 1, peor: num(r.peor, 0, 1) ? r.peor : 1, alto: num(r.alto, 1, 5000) ? r.alto : 100, lejos: 0,
+    tipos: [0, 1, 2].map(i => num(r.tipos?.[i], 0, 1e5) ? r.tipos[i] : 0), calles: (Array.isArray(r.calles) ? r.calles : []).slice(0, 1).map(c => ({ n: tx(c?.n, 80), m: num(c?.m, 0, 1e5) ? c.m : 0 })) };
+}
+// El primero es el elegido. Los demás son las otras colocaciones de la misma palabra, incluidas en el donativo.
 function valida(b) {
-  const palabra = String(b?.palabra || ''), r = b?.recorrido;
+  const palabra = String(b?.palabra || '');
   if (!Object.hasOwn(PALABRAS, palabra)) return 'palabra';
   if (!Number.isInteger(b.importe) || b.importe < MIN || b.importe > MAX) return 'importe';
-  if (!Array.isArray(r?.ruta) || r.ruta.length < 5 || r.ruta.length > 3000) return 'ruta';
-  if (!r.ruta.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && Math.abs(p[0]) < 1.2e6 && p[1] > 3.9e6 && p[1] < 4.95e6)) return 'ruta';
-  const m = Motor.largo(r.ruta); if (m < 500 || m > 40000) return 'ruta';
-  const tx = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
-  return { palabra, importe: b.importe, zona: tx(b.zona, 80), recorrido: { ruta: r.ruta, metros: Math.round(m), leg: num(r.leg, 0, 1) ? r.leg : 1, peor: num(r.peor, 0, 1) ? r.peor : 1, alto: num(r.alto, 1, 5000) ? r.alto : 100, lejos: 0,
-    tipos: [0, 1, 2].map(i => num(r.tipos?.[i], 0, 1e5) ? r.tipos[i] : 0), calles: (Array.isArray(r.calles) ? r.calles : []).slice(0, 1).map(c => ({ n: tx(c?.n, 80), m: num(c?.m, 0, 1e5) ? c.m : 0 })) } };
+  if (!Array.isArray(b.recorridos) || !b.recorridos.length || b.recorridos.length > 4) return 'ruta';
+  const recorridos = b.recorridos.map(recorrido); if (recorridos.includes(null)) return 'ruta';
+  return { palabra, importe: b.importe, zona: tx(b.zona, 80), recorridos };
 }
 const stripe = (env, ruta, datos) => fetch('https://api.stripe.com/v1/' + ruta, { method: datos ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + env.STRIPE_CLAVE, ...(datos && { 'content-type': 'application/x-www-form-urlencoded' }) }, body: datos && new URLSearchParams(datos).toString() });
 
 async function donar(req, env, cors) {
-  if (Number(req.headers.get('content-length') || 0) > 120000) return json({ error: 'tamano' }, 413, cors);
+  if (Number(req.headers.get('content-length') || 0) > 250000) return json({ error: 'tamano' }, 413, cors);
   let b; try { b = await req.json(); } catch { return json({ error: 'formato' }, 400, cors); }
   const d = valida(b); if (typeof d === 'string') return json({ error: d }, 400, cors);
   const id = crypto.randomUUID(); await env.MAPAS.put('mapa:' + id, JSON.stringify(d), { expirationTtl: DIAS });
@@ -61,11 +67,11 @@ async function aviso(req, env) {
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(e.type) || s?.payment_status !== 'paid' || s.metadata?.campana !== 'run-your-words') return new Response('ok');
   const clave = 'enviado:' + s.id; if (await env.MAPAS.get(clave)) return new Response('ok');
   const crudo = await env.MAPAS.get('mapa:' + s.metadata.mapa), para = s.customer_details?.email; if (!crudo || !para) { console.log('sin mapa o correo', s.id); return new Response('ok'); }
-  const d = JSON.parse(crudo), p = PALABRAS[d.palabra], gpx = Motor.gpx(d.recorrido.ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
-  const km = (d.recorrido.metros / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const d = JSON.parse(crudo), p = PALABRAS[d.palabra], gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
+  const km = (d.recorridos[0].metros / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.CORREO_CLAVE, 'content-type': 'application/json', 'idempotency-key': s.id }, body: JSON.stringify({
     from: env.CORREO_DE, to: [para], subject: `Tu mapa para correr ${p}`,
-    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos el mapa de tu palabra, ${p}: ${km} km de un solo trazo.\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nTambién puedes descargarlo aquí durante 60 días:\n${env.SITIO}?pago=${s.id}\n`,
+    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos el mapa de tu palabra, ${p}: ${km} km de un solo trazo.\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nDurante 60 días puedes verlo en el mapa y descargar otras colocaciones aquí:\n${env.SITIO}?pago=${s.id}\n`,
     attachments: [{ filename: d.palabra.toLowerCase() + '.gpx', content: btoa(bin) }] }) });
   if (!r.ok) { console.log('correo', r.status); return new Response('correo', { status: 500 }); } // Stripe lo reintenta
   await env.MAPAS.put(clave, '1', { expirationTtl: DIAS }); return new Response('ok');
