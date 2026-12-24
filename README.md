@@ -32,8 +32,19 @@ Queda fuera: autopistas, autovías, pasos prohibidos (`foot=no`) o privados, car
 y carreteras rápidas sin acera. Las carreteras sin datos de acera se evitan y, si se usan, la web avisa.
 El mapa lo mantienen voluntarios: reduce mucho el riesgo, pero no lo garantiza. Hay que revisar el recorrido antes de salir.
 
+## Seguridad
+
+- `herramientas/publica.mjs` genera `salida/`, que es lo que se publica: código compactado, sin comentarios y fuera de las páginas. Una política de contenido impide ejecutar cualquier código ajeno.
+- La web no usa cookies ni servicios de seguimiento, y las tipografías se sirven desde aquí. La foto aérea se pide al servicio cartográfico de cada país.
+- `servidor/`: tope de 20 peticiones por minuto y persona, tope de tamaño real, importe mínimo y moneda comprobados al cobrar, firma de Stripe obligatoria. `node servidor/prueba.mjs` lo comprueba en cada publicación.
+- Las claves solo se guardan con `wrangler secret put`. Nunca en el código, en GitHub ni en un chat.
+- `web/_headers`: cabeceras de seguridad. GitHub Pages no las aplica, Cloudflare sí.
+- Límite conocido: el recorrido de CRIS se calcula en el navegador, así que alguien con conocimientos técnicos puede sacarlo sin donar. Hay que pasarlo al servidor antes de cobrar.
+
 ## Pendiente antes de lanzarla
 
+- Pasar el alojamiento a Cloudflare y hacer privado el repositorio, en ese orden.
+- Aviso legal, privacidad y condiciones con los datos del titular.
 - Autorización de la Fundación CRIS para usar su nombre. La página es un prototipo y pide a los buscadores que no la indexen.
 - Probar los GPX en relojes reales.
 - Barcelona, Valencia y Málaga: falta repartir las frases a lo largo para que quepan en las playas.
@@ -42,3 +53,7 @@ El mapa lo mantienen voluntarios: reduce mucho el riesgo, pero no lo garantiza. 
 
 Datos: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
 Foto aérea: PNOA, Instituto Geográfico Nacional.
+
+## Licencia
+
+Todos los derechos reservados (ver `LICENSE`).

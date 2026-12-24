@@ -6,6 +6,12 @@ compatibility_date = "2026-12-01"
 SITIO = "https://runyourwords.com/cris/"
 CORREO_DE = "CRIS y Run Your Words <mapas@DOMINIO-VERIFICADO>"
 
+# 20 peticiones por minuto y persona
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
 [[kv_namespaces]]
 binding = "MAPAS"
 id = "PONER-AQUI-EL-ID"

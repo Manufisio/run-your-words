@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Run Your Words</title>
-<meta name="claude:search" content="Prototipo de una web para escribir palabras corriendo: se elige un texto, una zona y una distancia, y la página traza un recorrido por calles reales que dibuja esas letras en el reloj GPS. Se descarga como archivo GPX. Tiene una sección solidaria para CRIS contra el Cáncer y otra para campañas de empresa. También llamado GPS art o Strava art.">
+<meta name="description" content="Escribe una palabra o una frase corriendo: elige zona y distancia y sigue el recorrido con el móvil o con el reloj.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es https://data.geopf.fr https://basemap.nationalmap.gov; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="letra.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17131a);--ink:light-dark(#1f1722,#f6eff2);--sub:light-dark(#5f5463,#bcb0bf);--pista:light-dark(#c8371f,#b5301a);--linea:light-dark(#d5331a,#ff6a4d);--cielo:light-dark(#cde7f6,#17384a);--raya:light-dark(#e3dce4,#3a323e);--mapa:light-dark(#f7f4f6,#201a24);--calle:light-dark(#c9c0cb,#51465a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -135,7 +137,7 @@ footer{padding:26px max(5vw,16px) 34px}footer p{font-size:15px;max-width:90ch;ma
 </div></div></section>
 <section class="ojo band"><div class="in"><h2>Antes de salir</h2><ul><li>Mira el recorrido entero. El mapa evita autovías, pasos prohibidos y fincas privadas marcadas, pero no sabe de obras, de horarios de parques ni de todas las urbanizaciones cerradas.</li><li>Fiabilidad alta quiere decir que los mapas y la foto aérea coinciden, no que alguien haya ido a verlo.</li><li>Si avisa de un tramo de carretera sin datos de acera, compruébalo antes o elige otra colocación.</li><li>Respeta semáforos y pasos de peatones. Aquí no hay prisa.</li><li>En parque o explanada, ve despacio y pon el reloj a grabar cada segundo. El GPS falla unos metros y las letras son pequeñas.</li><li>Es un solo trazo: empieza a grabar en la salida y no cortes hasta la última letra. La línea de abajo une las letras.</li><li>Puedes parar en un semáforo. Lo que estropea el dibujo es moverte con el reloj en pausa, porque luego traza una recta.</li><li>La salida y la meta no coinciden. Piensa cómo vuelves.</li><li>Si publicas el mapa, no empieces en la puerta de tu casa.</li></ul></div></section>
 </main>
-<footer class="pista"><p>Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero.</p><p>Zona cubierta en esta versión: <span id="zonaCubierta">Comunidad de Madrid</span>. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
+<footer class="pista"><p>© 2026 Run Your Words. Todos los derechos reservados. Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero.</p><p>Zona cubierta en esta versión: <span id="zonaCubierta">Comunidad de Madrid</span>. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
 
 <script src="ciudades.js"></script><script src="motor.js"></script><script src="guia.js"></script>
 <script>{
@@ -266,7 +268,7 @@ $('pagar').onclick = async () => {
 };
 // Vuelta de la página de pago: solo se desbloquea si el servidor confirma con Stripe que está pagado.
 async function vuelta() {
-  const s = new URLSearchParams(location.search).get('pago'); if (!s || !PAGO || vista !== 'cris') return;
+  const s = new URLSearchParams(location.search).get('pago'); if (!s || !PAGO || vista !== 'cris') return; history.replaceState(null, '', location.pathname); // el identificador del pago no se queda en la barra ni en el historial
   if (s === 'no') { $('notaPago').textContent = 'Has cancelado el pago. No se te ha cobrado nada.'; return; }
   for (let i = 0; i < 12; i++) {
     $('notaPago').textContent = 'Comprobando tu donativo…';
@@ -378,9 +380,7 @@ $('zona').onkeydown = e => { const b = [...$('lista').querySelectorAll('button')
 
 // ---------- descargas ----------
 const nombre = () => norm(palabraRuta).toLowerCase().replace(/ /g, '-') + '-' + Math.round(rutas[sel].metros / 1000) + 'km';
-let bajada = null; const capa = Promise.resolve(window.claude?.use?.('downloads')).then(d => bajada = d, () => null);
 async function guardaArchivo(filename, data) {
-  if (window.claude?.use) { if (bajada) try { await bajada.save({ filename, data }); $('aviso').textContent = 'Archivo listo: ' + filename; } catch { $('aviso').textContent = 'La descarga se canceló.'; } else $('aviso').textContent = 'En esta vista previa no se puede descargar. En la web publicada sí.'; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('aviso').textContent = 'Archivo descargado: ' + filename;
 }
 $('gpx').onclick = () => (vista !== 'cris' || abiertos.has(clave(rutas[sel]))) && guardaArchivo(nombre() + '.gpx', new Blob([Motor.gpx(rutas[sel].ruta, (vista === 'cris' ? 'CRIS contra el Cáncer: ' : 'Run Your Words: ') + palabraRuta)], { type: 'application/gpx+xml' }));
@@ -404,14 +404,12 @@ function ve(primera) {
   if (!primera) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => ve());
-window.claude?.hot?.snapshot(() => ({ p: $('palabra').value, z: zona, zt: $('zona').value, km: $('km').value, v: vista }));
-async function arranca(d) {
+async function arranca() {
   try { let l; [indice, EJ, l, huecos] = await Promise.all([DAT + 'indice', 'ejemplos', DAT + 'lugares', DAT + 'explanadas'].map(f => fetch(f + '.json').then(r => r.json()))); LUG.push(...l.map(([n, k, x, y]) => ({ n, k, x, y }))); LUG[0].k = -1; } catch { $('aviso').textContent = 'No se pudieron cargar los datos. Recarga la página.'; return; }
   document.querySelectorAll('[data-dib]').forEach(e => e.innerHTML = dibujo(e.dataset.dib)); $('dibtodos').innerHTML = dibujo('todos');
   { const A = Motor.abierto(FRASE), q = 100, x = A.x0, y = A.arriba; $('frase').innerHTML = `<svg viewBox="-8 -8 ${((A.x1 - x) * q + 16).toFixed(0)} ${((y - A.abajo) * q + 16).toFixed(0)}" role="img" aria-label="CRIS contra el cáncer, escrito en cuatro líneas de un solo trazo"><polyline class="trazo" stroke-width="10" points="${A.pts.map(p => ((p[0] - x) * q).toFixed(1) + ',' + ((y - p[1]) * q).toFixed(1)).join(' ')}"/></svg><figcaption>Un solo trazo de ${nf(A.U * LETRA / 1000, 1)} km, en un cuadrado de ${Math.ceil(A.lado * LETRA / 10) * 10} m</figcaption>`; }
   ve(true); mueve(false); vuelta();
-  if (d?.p && d.v !== 'empresas' && (norm(d.p) !== norm($('palabra').value) || d.zt !== $('zona').value)) { $('palabra').value = d.p; zona = d.z; $('zona').value = d.zt; $('km').value = d.km; chips(); $('oKm').textContent = d.km + ' km'; calcula(); }
 }
-window.claude?.hot?.ready ? window.claude.hot.ready(arranca) : arranca(window.claude?.hot?.data);
+arranca();
 }</script>
 </body></html>

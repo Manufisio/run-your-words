@@ -5,3 +5,4 @@ web/cris/
 node_modules/
 .wrangler/
 .dev.vars
+salida/

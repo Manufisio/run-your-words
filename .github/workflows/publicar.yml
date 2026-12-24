@@ -11,8 +11,7 @@ on:
       ciudad:
         description: Ciudades que se quieren probar sin publicar, con comas (vacío = publicar la web)
         default: ''
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: publicar-${{ inputs.ciudad }}
   cancel-in-progress: true
@@ -20,24 +19,32 @@ jobs:
   publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write # solo para subir la web a gh-pages
     env:
       CIUDAD: ${{ inputs.ciudad }}
       REMOTO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install osmium shapely pyproj numpy opencv-python-headless pillow && sudo apt-get install -y -q osmium-tool
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: pip install -r herramientas/requisitos.txt && sudo apt-get install -y -q osmium-tool
       - name: Web publicada, para no repetir lo que no ha cambiado
         run: git clone -q --depth 1 -b gh-pages "$REMOTO" ../previa || mkdir ../previa
       - name: Mapas de cada ciudad
         run: python herramientas/preparar_ciudades.py ../previa "$CIUDAD" && du -sh web/datos/*
       - name: Página de CRIS y prueba del servidor de pagos
-        run: python herramientas/pagina_cris.py && node servidor/prueba.mjs
+        run: python herramientas/pagina_cris.py && node servidor/prueba.mjs && node herramientas/publica.mjs
       - name: Publicar
         run: |
-          RAMA=gh-pages; cd web; if [ -n "$CIUDAD" ]; then RAMA=pruebas; cd datos; fi
+          RAMA=gh-pages; cd salida; if [ -n "$CIUDAD" ]; then RAMA=pruebas; cd datos; fi
           touch .nojekyll && git init -q -b "$RAMA"
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Generado desde $GITHUB_SHA $CIUDAD"

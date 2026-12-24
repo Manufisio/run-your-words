@@ -1,10 +1,10 @@
 // Prueba el servidor con Stripe y el correo simulados.
 import assert from 'node:assert'; import fs from 'node:fs'; import { createHmac } from 'node:crypto';
 import w, { valida } from './worker.mjs'; import Motor from '../web/motor.js';
-const kv = new Map(), env = { SITIO: 'https://manufisio.github.io/run-your-words/cris/', STRIPE_CLAVE: 'k', STRIPE_AVISOS: 'sec', CORREO_CLAVE: 'c', CORREO_DE: 'a@b.es', MAPAS: { get: async k => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v) } };
+const kv = new Map(), env = { LIMITE: { limit: async () => ({ success: true }) }, SITIO: 'https://manufisio.github.io/run-your-words/cris/', STRIPE_CLAVE: 'k', STRIPE_AVISOS: 'sec', CORREO_CLAVE: 'c', CORREO_DE: 'a@b.es', MAPAS: { get: async k => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v) } };
 let sesion = null, correos = [], falla = false;
 globalThis.fetch = async (u, o) => {
-  if (u.endsWith('/checkout/sessions')) { const p = new URLSearchParams(o.body); sesion = { id: 'cs_test_abcdefghijkl', payment_status: 'unpaid', importe: p.get('line_items[0][price_data][unit_amount]'), metadata: { mapa: p.get('metadata[mapa]'), campana: p.get('metadata[campana]') }, customer_details: { email: 'x@y.es' } }; return Response.json({ url: 'https://checkout.stripe.com/x' }); }
+  if (u.endsWith('/checkout/sessions')) { const p = new URLSearchParams(o.body); sesion = { id: 'cs_test_abcdefghijkl', payment_status: 'unpaid', currency: 'eur', amount_total: Number(p.get('line_items[0][price_data][unit_amount]')), importe: p.get('line_items[0][price_data][unit_amount]'), metadata: { mapa: p.get('metadata[mapa]'), campana: p.get('metadata[campana]') }, customer_details: { email: 'x@y.es' } }; return Response.json({ url: 'https://checkout.stripe.com/x' }); }
   if (u.includes('/checkout/sessions/')) return u.endsWith(sesion.id) ? Response.json(sesion) : Response.json({}, { status: 404 });
   if (falla) return Response.json({}, { status: 500 }); correos.push(JSON.parse(o.body)); return Response.json({});
 };
@@ -24,4 +24,10 @@ assert.equal((await avisar(ev())).status, 200); await avisar(ev()); assert.equal
 const g = Buffer.from(correos[0].attachments[0].content, 'base64').toString(); assert.ok(g.includes('<trkpt') && g.includes('CÁNCER') && g.trim().endsWith('</gpx>'));
 m = await (await mapa(sesion.id)).json(); assert.equal(m.estado, 'pagado'); assert.deepEqual(m.recorridos[0].ruta, rec.ruta); assert.equal(m.recorridos.length, E.cancer.rutas.length);
 { const F = 'CRIS CONTRA EL CANCER', L = { ...Motor.libre(F, 436200, 4474300, 4700, 0), libre: F, sitio: 'Casa de Campo', lejos: 900 }; const v = valida({ palabra: F, importe: 10, zona: 'x', recorridos: [L] }); assert.equal(v.recorridos[0].libre, F); assert.equal(v.recorridos[0].sitio, 'Casa de Campo'); }
+// Abusos: ráfagas, envíos enormes sin longitud declarada y pagos por menos del mínimo o en otra moneda.
+{ let n = 0; const e2 = { ...env, LIMITE: { limit: async () => ({ success: ++n <= 20 }) } }, pide = (b, extra = {}) => w.fetch(new Request(B + '/donar', { method: 'POST', headers: O, body: b, ...extra }), e2), bien = JSON.stringify({ palabra: 'CANCER', importe: 10, zona: 'x', recorridos: E.cancer.rutas });
+  let si = 0; for (let i = 0; i < 100; i++) if ((await pide(bien)).status === 200) si++; assert.equal(si, 20);
+  const gordo = new ReadableStream({ start(c) { for (let i = 0; i < 50; i++) c.enqueue(new Uint8Array(100000).fill(97)); c.close(); } }); assert.equal((await w.fetch(new Request(B + '/donar', { method: 'POST', headers: O, body: gordo, duplex: 'half' }), env)).status, 413);
+  await donar(); Object.assign(sesion, { payment_status: 'paid', amount_total: 100 }); assert.equal((await (await mapa(sesion.id)).json()).recorridos, undefined); Object.assign(sesion, { amount_total: 1000, currency: 'jpy' }); assert.equal((await (await mapa(sesion.id)).json()).recorridos, undefined);
+  assert.equal((await mapa(sesion.id)).headers.get('x-content-type-options'), 'nosniff'); }
 console.log('Servidor correcto: sin pago no hay mapa, firmas falsas rechazadas, un correo con el GPX por donativo.');

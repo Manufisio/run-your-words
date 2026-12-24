@@ -1,0 +1,7 @@
+{
+  "name": "run-your-words",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": { "publica": "node herramientas/publica.mjs", "prueba": "node servidor/prueba.mjs" },
+  "devDependencies": { "terser": "5.51.4" }
+}

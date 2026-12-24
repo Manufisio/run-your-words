@@ -7,9 +7,18 @@ import Ciudades from '../web/ciudades.js';
 
 const PALABRAS = { 'CRIS CONTRA EL CANCER': 'CRIS CONTRA EL CÁNCER', CRIS: 'CRIS', CONTRA: 'CONTRA', EL: 'EL', CANCER: 'CÁNCER' };
 const MIN = 5, MAX = 3000, DIAS = 60 * 60 * 24 * 60;
-const json = (d, estado, cors) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
+const json = (d, estado, cors) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', ...cors } });
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
 
+// Lee el cuerpo contando lo que llega: la longitud declarada se puede omitir o falsear.
+async function lee(req, tope) {
+  if (Number(req.headers.get('content-length') || 0) > tope) return null; if (!req.body) return '';
+  const r = req.body.getReader(), t = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.byteLength; if (n > tope) { await r.cancel(); return null; } t.push(value); }
+  const u = new Uint8Array(n); let i = 0; for (const p of t) { u.set(p, i); i += p.byteLength; } return new TextDecoder().decode(u);
+}
+// Tope de peticiones por persona y minuto. Sin él, un programa podría llenar el almacén o saturar la cuenta de Stripe.
+// Si falta configurarlo, no se atiende a nadie: mejor cerrado que abierto sin tope.
+const pasa = async (env, req, que) => !!env.LIMITE && (await env.LIMITE.limit({ key: que + ':' + (req.headers.get('cf-connecting-ip') || '?') })).success;
 const tx = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 function recorrido(r, palabra) {
   if (!Array.isArray(r?.ruta) || r.ruta.length < 5 || r.ruta.length > 3000) return null;
@@ -31,8 +40,9 @@ function valida(b) {
 const stripe = (env, ruta, datos) => fetch('https://api.stripe.com/v1/' + ruta, { method: datos ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + env.STRIPE_CLAVE, ...(datos && { 'content-type': 'application/x-www-form-urlencoded' }) }, body: datos && new URLSearchParams(datos).toString() });
 
 async function donar(req, env, cors) {
-  if (Number(req.headers.get('content-length') || 0) > 250000) return json({ error: 'tamano' }, 413, cors);
-  let b; try { b = await req.json(); } catch { return json({ error: 'formato' }, 400, cors); }
+  if (!await pasa(env, req, 'donar')) return json({ error: 'despacio' }, 429, cors);
+  const t = await lee(req, 250000); if (t === null) return json({ error: 'tamano' }, 413, cors);
+  let b; try { b = JSON.parse(t); } catch { return json({ error: 'formato' }, 400, cors); }
   const d = valida(b); if (typeof d === 'string') return json({ error: d }, 400, cors);
   const id = crypto.randomUUID(); await env.MAPAS.put('mapa:' + id, JSON.stringify(d), { expirationTtl: DIAS });
   const r = await stripe(env, 'checkout/sessions', {
@@ -52,7 +62,7 @@ async function mapa(url, env, cors) {
   const id = url.searchParams.get('sesion') || ''; if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return json({ error: 'sesion' }, 400, cors);
   const r = await stripe(env, 'checkout/sessions/' + id); if (!r.ok) return json({ error: 'sesion' }, 404, cors);
   const s = await r.json(); if (s.metadata?.campana !== 'run-your-words') return json({ error: 'sesion' }, 404, cors);
-  if (s.payment_status !== 'paid') return json({ estado: 'pendiente' }, 200, cors);
+  if (s.payment_status !== 'paid' || s.currency !== 'eur' || !(s.amount_total >= MIN * 100)) return json({ estado: 'pendiente' }, 200, cors);
   const d = await env.MAPAS.get('mapa:' + s.metadata.mapa); if (!d) return json({ error: 'caducado' }, 410, cors);
   return json({ estado: 'pagado', ...JSON.parse(d) }, 200, cors);
 }
@@ -65,9 +75,9 @@ async function firmaValida(cuerpo, cab, secreto, ahora = Date.now() / 1000) {
   return v.some(x => { if (x?.length !== h.length) return false; let d = 0; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ x.charCodeAt(i); return d === 0; });
 }
 async function aviso(req, env) {
-  const cuerpo = await req.text(); if (!await firmaValida(cuerpo, req.headers.get('stripe-signature'), env.STRIPE_AVISOS)) return new Response('firma', { status: 400 });
+  const cuerpo = await lee(req, 200000); if (cuerpo === null) return new Response('tamano', { status: 413 }); if (!await firmaValida(cuerpo, req.headers.get('stripe-signature'), env.STRIPE_AVISOS)) return new Response('firma', { status: 400 });
   const e = JSON.parse(cuerpo), s = e.data?.object;
-  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(e.type) || s?.payment_status !== 'paid' || s.metadata?.campana !== 'run-your-words') return new Response('ok');
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(e.type) || s?.payment_status !== 'paid' || s.currency !== 'eur' || !(s.amount_total >= MIN * 100) || s.metadata?.campana !== 'run-your-words') return new Response('ok');
   const clave = 'enviado:' + s.id; if (await env.MAPAS.get(clave)) return new Response('ok');
   const crudo = await env.MAPAS.get('mapa:' + s.metadata.mapa), para = s.customer_details?.email; if (!crudo || !para) { console.log('sin mapa o correo', s.id); return new Response('ok'); }
   const d = JSON.parse(crudo), c = Ciudades.de(d.ciudad) || Ciudades.LISTA[0], p = PALABRAS[d.palabra]; Motor.huso(c.epsg); const gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
@@ -86,7 +96,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET,POST' } });
     try {
       if (req.method === 'POST' && url.pathname === '/donar') return req.headers.get('origin') === origen ? await donar(req, env, cors) : json({ error: 'origen' }, 403, cors);
-      if (req.method === 'GET' && url.pathname === '/mapa') return await mapa(url, env, cors);
+      if (req.method === 'GET' && url.pathname === '/mapa') return await pasa(env, req, 'mapa') ? await mapa(url, env, cors) : json({ error: 'despacio' }, 429, cors);
       if (req.method === 'POST' && url.pathname === '/aviso') return await aviso(req, env);
     } catch (e) { console.log('error', e?.message); return json({ error: 'servidor' }, 500, cors); }
     return json({ error: 'no existe' }, 404, cors);
