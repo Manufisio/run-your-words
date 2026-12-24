@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Guía en el móvil · Run Your Words</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17131a">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17131a;--ink:#f6eff2;--sub:#c6bbc9;--rojo:#ff5a3c;--boton:#c8371f;--sol:#ffd23f}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2{font:700 34px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;text-wrap:balance}p{margin:0}
+button,a.b{font:600 17px/1.2 Barlow,system-ui,sans-serif;min-height:50px;padding:10px 16px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+button.p{background:var(--boton);border-color:var(--boton);color:#fff}button:focus-visible,a:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+.hoja{position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:5}.hoja>div{max-width:520px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:16px}
+.hoja ul{margin:0;padding-left:20px;color:var(--sub)}.hoja li{margin-bottom:6px}.hoja svg{width:100%;max-height:34vh}.hoja .aviso{color:var(--sol)}.hoja canvas{width:100%;border-radius:6px}
+#nav{position:fixed;inset:0;display:flex;flex-direction:column}
+#orden{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:14px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;background:var(--bg);min-height:118px}#orden.fuera{background:#7a1f10}
+#orden svg{width:92px;height:92px;transition:transform .25s linear}#orden b{display:block;font:700 34px/1.02 "Barlow Condensed","Arial Narrow",sans-serif}#orden span{color:var(--sub);font-size:17px}#orden.fuera span{color:#fff}
+#mapa{flex:1;position:relative;min-height:0}#mapa canvas{position:absolute;inset:0;width:100%;height:100%}#gps{position:absolute;left:10px;top:10px;background:rgba(23,19,26,.86);padding:5px 10px;border-radius:5px;font-size:15px}#gps.mal{background:#7a1f10}#atr{position:absolute;right:0;bottom:0;background:rgba(23,19,26,.7);font-size:11px;padding:2px 6px}
+#pie{background:var(--bg);padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}#barra{height:8px;border-radius:4px;background:#3a323e;overflow:hidden}#barra i{display:block;height:100%;width:0;background:var(--rojo)}#cuenta{display:flex;justify-content:space-between;font-weight:600}.bs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bs button{padding:8px 6px;font-size:16px}
+@media(prefers-reduced-motion:reduce){#orden svg{transition:none}}
+@media(orientation:landscape) and (max-height:500px){#nav{display:grid;grid-template:auto auto/42% 58%}#mapa{grid-column:2;grid-row:1/3}}
+</style></head><body>
+<div id="nav" hidden><div id="orden"><svg viewBox="-50 -50 100 100" aria-hidden="true" id="flecha"><path d="M0-42 32 0H13V40H-13V0H-32Z" fill="#ffd23f"/></svg><div role="status"><b id="que"></b><span id="cuanto"></span></div></div>
+<div id="mapa"><canvas id="c" role="img" aria-label="Mapa con tu posición y la línea que tienes que seguir"></canvas><div id="gps"></div><div id="atr">PNOA © Instituto Geográfico Nacional</div></div>
+<div id="pie"><div id="barra"><i></i></div><div id="cuenta"><span id="hecho"></span><span id="queda"></span></div><a class="b" id="llegar2" target="_blank" rel="noopener" hidden>Llévame a la salida con Google Maps</a><div class="bs"><button id="voz" aria-pressed="true">Voz: sí</button><button id="pasa">Ya he girado</button><button id="acaba">Terminar</button></div></div></div>
+<div class="hoja" id="inicio"><div><h1 id="titulo">Guía en el móvil</h1><div id="forma"></div><p id="datos"></p>
+<button class="p" id="sigue" hidden>Continuar donde lo dejaste</button><button class="p" id="ya">Empezar</button><a class="b" id="llegar" target="_blank" rel="noopener">Cómo llegar a la salida</a><button id="demo">Ver una demostración</button><p class="aviso" id="error" role="alert"></p>
+<ul><li>Sigue la flecha. El móvil te avisa con voz de cada giro y guarda por dónde pasas.</li><li>Lleva la pantalla encendida y esta página abierta. Si bloqueas el móvil, deja de grabar.</li><li>Mejor andando o al trote. A más velocidad, el aviso del giro llega tarde.</li><li>Levanta la vista: la flecha no ve piedras, bicis ni coches.</li><li>Tu posición no sale del móvil.</li></ul><p><a href="./" style="color:inherit">Volver a Run Your Words</a></p></div></div>
+<div class="hoja" id="final" hidden><div><h1 id="fT"></h1><canvas id="dib" width="1080" height="1080"></canvas><p id="fD"></p><button class="p" id="imagen">Guardar la imagen</button><button id="gpx">Descargar mi recorrido (GPX)</button><button id="otra">Volver al principio</button></div></div>
+<script src="motor.js"></script><script src="guia.js"></script><script>{
+const $ = i => document.getElementById(i), nf = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }), q = new URLSearchParams(location.hash.slice(1));
+const texto = Motor.limpia((q.get('t') || '').slice(0, 60)), ruta = Seguir.saca(q.get('r') || ''), G = Math.PI / 180, clave = 'ryw-guia', huella = (q.get('r') || '').slice(0, 24) + (q.get('r') || '').length;
+let g = null, fase = '', pos = null, prec = 99, brujula = null, rumbo = 0, traza = [], voz = true, dicho = null, vig = null, luz = null, esDemo = false, reloj = 0, foto = null, pidiendo = false, W = 0, H = 0, sucio = false, ultimo = 0, guardado = 0;
+const dist = m => m >= 1000 ? nf(m / 1000, 1) + ' km' : nf(m >= 100 ? Math.round(m / 10) * 10 : Math.round(m)) + ' m';
+const di = t => { if (!voz || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = 1.05; speechSynthesis.speak(u); };
+const guarda = f => { try { return f(localStorage); } catch { return null; } };
+if (!ruta || !texto) { $('titulo').textContent = 'Este enlace no trae ningún recorrido'; $('datos').textContent = 'Crea uno en Run Your Words y pulsa «Correr con el móvil».'; for (const b of ['ya', 'demo', 'llegar']) $(b).hidden = true; }
+else {
+  const X = ruta.map(p => p[0]), Y = ruta.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), L = Motor.largo(ruta), [lon, lat] = Motor.aLonLat(...ruta[0]), url = `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=walking`;
+  $('titulo').textContent = texto; $('datos').textContent = `${dist(L)} en un solo trazo. Unos ${Math.round(L / 1000 * 13)} minutos andando o ${Math.round(L / 1000 * 7)} al trote.`; $('llegar').href = $('llegar2').href = url;
+  const m = (b - a) * .04; $('forma').innerHTML = `<svg viewBox="${-m} ${-m} ${b - a + 2 * m} ${d - c + 2 * m}" role="img" aria-label="Forma del recorrido"><polyline fill="none" stroke="#ff5a3c" stroke-width="${(b - a) / 55}" stroke-linejoin="round" stroke-linecap="round" points="${ruta.map(p => (p[0] - a) + ',' + (d - p[1])).join(' ')}"/></svg>`;
+  const v = guarda(l => JSON.parse(l.getItem(clave))); if (v && v.h === huella && v.p?.length > 20 && Date.now() - v.p[v.p.length - 1][0] < 3 * 36e5) { $('sigue').hidden = false; $('ya').classList.remove('p'); $('ya').textContent = 'Empezar de cero'; $('sigue').onclick = () => { arranca(false, v.p); }; }
+}
+async function pantalla() { try { luz = await navigator.wakeLock?.request('screen'); } catch { } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && fase && fase !== 'fin' && !esDemo) { pantalla(); if (fase === 'corre' && Date.now() - ultimo > 15000) { di('He estado sin grabar. Sigue la flecha.'); $('gps').textContent = 'Pantalla apagada: falta un tramo'; } } });
+const gira = e => { let r = null; if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) r = e.webkitCompassHeading; else if (e.absolute && e.alpha !== null) r = 360 - e.alpha; if (r !== null) { r += screen.orientation?.angle || 0; const n = r * G; brujula = brujula === null ? n : brujula + Seguir.norma(n - brujula) * .25; pide(); } };
+async function arranca(demo, previo) {
+  $('error').textContent = ''; esDemo = demo; g = Seguir.Guia(ruta); traza = []; dicho = null; pos = null; brujula = null; rumbo = g.rumboEn(0); voz = !demo; pintaVoz();
+  if (!demo) { if (!navigator.geolocation) { $('error').textContent = 'Este navegador no da la ubicación. Abre el enlace en Safari o en Chrome.'; return; }
+    try { if (window.DeviceOrientationEvent?.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { }
+    addEventListener('deviceorientationabsolute', gira); addEventListener('deviceorientation', gira); pantalla(); di('Empezamos.'); }
+  $('inicio').hidden = $('final').hidden = true; $('nav').hidden = false; medida(); fase = 'ir'; $('barra').firstChild.style.width = 0; $('hecho').textContent = ''; $('queda').textContent = 'Recorrido de ' + dist(g.largo); $('orden').classList.remove('fuera'); $('que').textContent = 'Buscando tu posición…'; $('cuanto').textContent = 'Ponte al aire libre.';
+  if (previo) { traza = previo; for (const p of previo) { const [x, y] = Motor.aUTM(p[1], p[2]); g.mueve(x, y, p[3]); } fase = 'corre'; }
+  if (demo) { fase = 'corre'; simula(); return; }
+  vig = navigator.geolocation.watchPosition(p => llega(p.coords.longitude, p.coords.latitude, p.coords.accuracy, p.timestamp || Date.now()), e => { if (e.code === 1) { para(); $('nav').hidden = true; $('inicio').hidden = false; $('error').textContent = 'No hay permiso para ver tu ubicación. Actívalo para esta web en los ajustes del navegador y vuelve a pulsar Empezar.'; } else $('gps').textContent = 'Sin señal GPS'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+// Demostración: alguien que sigue la línea con el error normal de un móvil, a cinco veces la velocidad real.
+function simula() { let s = 0, a = 2, b = -2, t = Date.now(), f = 0, v = 0; const n = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2; reloj = setInterval(() => { rapida = ++v > 125; for (let k = rapida ? 12 : 1; k && fase === 'corre'; k--) { s = Math.min(g.largo, s + 2.2); a = .96 * a + n() * .9; b = .96 * b + n() * .9; t += 1000; const p = g.punto(s), c = Motor.aLonLat(p[0] + a, p[1] + b); llega(c[0], c[1], 4, t); if (s >= g.largo && ++f > 12) acaba(); } }, 200); } let rapida = false;
+function para() { clearInterval(reloj); if (vig !== null) navigator.geolocation.clearWatch(vig); vig = null; removeEventListener('deviceorientationabsolute', gira); removeEventListener('deviceorientation', gira); luz?.release?.().catch(() => { }); luz = null; }
+function llega(lon, lat, ac, t) {
+  const [x, y] = Motor.aUTM(lon, lat); prec = ac; ultimo = Date.now(); $('gps').textContent = esDemo ? (rapida ? 'Demostración acelerada' : 'Demostración, 5 veces más rápido') : `GPS ±${Math.round(ac)} m` + (ac > 10 ? ' · poco preciso' : ''); $('gps').className = ac > 10 ? 'mal' : '';
+  if (ac > 40) { pos ??= [x, y]; pide(); return; }
+  if (fase === 'ir') { pos = [x, y]; const [a, b] = ruta[0], d = Math.hypot(a - x, b - y); $('llegar2').hidden = d < 300; $('que').textContent = 'Ve a la salida'; $('cuanto').textContent = 'A ' + dist(d) + ' en línea recta'; if (d < Math.max(10, Math.min(18, ac * 1.3))) { fase = 'corre'; $('llegar2').hidden = true; navigator.vibrate?.([200, 100, 200]); di('Estás en la salida. Sigue la flecha.'); } else { pide(); return; } }
+  if (fase !== 'corre') return;
+  g.mueve(x, y, ac); pos = [g.x, g.y]; traza.push([t, +lon.toFixed(7), +lat.toFixed(7), Math.round(ac)]); if (!esDemo && traza.length - guardado > 8) { guardado = traza.length; guarda(l => l.setItem(clave, JSON.stringify({ h: huella, p: traza }))); }
+  ordena(); if (g.fin && !esDemo) { di('Has terminado. Ya tienes tu dibujo.'); acaba(); }
+}
+function ordena() {
+  const n = g.sigue(), M = n.tipo[0].toUpperCase() + n.tipo.slice(1); $('orden').classList.toggle('fuera', g.fuera);
+  if (g.fuera) { $('que').textContent = 'Vuelve a la línea'; $('cuanto').textContent = 'Estás a ' + dist(g.d); if (dicho !== 'fuera') { dicho = 'fuera'; navigator.vibrate?.([300, 120, 300]); di('Te has salido. Sigue la flecha para volver.'); } }
+  else {
+    const cerca = n.en <= 11; if (n.tipo === 'meta') { $('que').textContent = cerca ? 'Última línea' : 'Sigue recto'; $('cuanto').textContent = 'Meta en ' + dist(n.en); }
+    else { $('que').textContent = cerca ? M : 'Sigue recto'; $('cuanto').textContent = cerca ? (n.en < 4 ? 'Ahora' : 'En ' + dist(n.en)) : `${M} en ${dist(n.en)}`; if (dicho === 'fuera') dicho = null; if (n.en > 45 && n.en <= 60 && dicho !== 'p' + n.q.s) { dicho = 'p' + n.q.s; di('En cincuenta metros, ' + n.tipo); } if (cerca && dicho !== n.q.s) { dicho = n.q.s; navigator.vibrate?.(150); di(n.tipo); } } }
+  $('barra').firstChild.style.width = g.s / g.largo * 100 + '%'; $('hecho').textContent = 'Llevas ' + dist(g.s); $('queda').textContent = 'Quedan ' + dist(g.largo - g.s); pide();
+}
+$('pasa').onclick = () => { if (fase !== 'corre') { if (pos && fase === 'ir') { fase = 'corre'; $('llegar2').hidden = true; ordena(); } return; } const n = g.sigue(); if (n.q) { g.salta(n.q.s + 2); dicho = null; ordena(); } };
+function pintaVoz() { $('voz').textContent = voz ? 'Voz: sí' : 'Voz: no'; $('voz').setAttribute('aria-pressed', voz); } $('voz').onclick = () => { voz = !voz; if (!voz) window.speechSynthesis?.cancel(); pintaVoz(); };
+// ---------- mapa: siempre con lo que tienes delante hacia arriba ----------
+const cv = $('c'), cx = cv.getContext('2d'), E = 2.7;
+function medida() { const r = $('mapa').getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; pide(); } new ResizeObserver(medida).observe($('mapa'));
+const pide = () => { if (!sucio) { sucio = true; requestAnimationFrame(pinta); } };
+function pideFoto(x, y) { if (pidiendo || (foto && Math.hypot(foto.x - x, foto.y - y) < 110)) return; pidiendo = true; const m = 260, o = { x, y, m, i: new Image }; o.i.onload = () => { foto = o; pidiendo = false; pide(); }; o.i.onerror = () => setTimeout(() => pidiendo = false, 15000); o.i.src = `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&CRS=EPSG:25830&BBOX=${x - m},${y - m},${x + m},${y + m}&WIDTH=1040&HEIGHT=1040&FORMAT=image/jpeg`; }
+function pinta() {
+  sucio = false; if (!W || !g) return; const d = devicePixelRatio || 1, p = pos || ruta[0], corre = fase === 'corre'; pideFoto(Math.round(p[0]), Math.round(p[1]));
+  const meta = !corre ? ruta[0] : g.punto(g.s + (g.fuera ? 5 : Math.min(16, Math.max(6, g.sigue().en)))), rumboRuta = Math.atan2(meta[0] - p[0], meta[1] - p[1]), quiere = brujula ?? (corre && g.dir !== null && g.dir !== undefined ? g.dir : corre ? g.rumboEn(g.s) : rumboRuta); sig = corre && !g.fuera ? g.sigue() : null, apunta = sig?.q && sig.en <= 11 ? g.rumboEn(sig.q.s + 3) : rumboRuta; rumbo += Seguir.norma(quiere - rumbo) * (brujula !== null ? 1 : .35);
+  $('flecha').style.transform = `rotate(${(giroF += Seguir.norma(apunta - rumbo - giroF)) / G}deg)`;
+  cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = '#2a2430'; cx.fillRect(0, 0, W, H); cx.translate(W / 2, H * .62); cx.rotate(-rumbo); cx.scale(E, E); const P = (x, y) => [x - p[0], p[1] - y];
+  if (foto) { const [a, b] = P(foto.x - foto.m, foto.y + foto.m); cx.globalAlpha = .75; cx.drawImage(foto.i, a, b, foto.m * 2, foto.m * 2); cx.globalAlpha = 1; }
+  const linea = (de, a, c, w) => { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); for (let s = de, i = 0; ; s = Math.min(a, s + 2), i++) { cx[i ? 'lineTo' : 'moveTo'](...P(...g.punto(s))); if (s >= a) break; } cx.stroke(); }; cx.lineJoin = cx.lineCap = 'round';
+  const s = corre ? g.s : 0; linea(0, g.largo, 'rgba(23,19,26,.8)', 4.4); linea(s, g.largo, '#fff', 2.6); if (s > 2) linea(0, s, '#ff5a3c', 2.6); if (corre) linea(s, Math.min(g.largo, s + 38), '#ffd23f', 3.6);
+  if (corre) { const f = Math.min(g.largo, s + 38), a = g.punto(f), r = g.rumboEn(f - 1); cx.save(); cx.translate(...P(...a)); cx.rotate(r); cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.moveTo(0, -6); cx.lineTo(4.5, 2); cx.lineTo(-4.5, 2); cx.fill(); cx.restore(); }
+  else { const [a, b] = P(...ruta[0]); cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.arc(a, b, 5, 0, 7); cx.fill(); cx.setLineDash([3, 5]); cx.strokeStyle = '#ffd23f'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(a, b); cx.stroke(); cx.setLineDash([]); }
+  if (pos) { cx.rotate(rumbo); cx.fillStyle = '#1a73e8'; cx.strokeStyle = '#fff'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(0, -7.5); cx.lineTo(5.4, 5.6); cx.lineTo(0, 2.6); cx.lineTo(-5.4, 5.6); cx.closePath(); cx.fill(); cx.stroke(); }
+  if (brujula === null && Math.abs(Seguir.norma(quiere - rumbo)) > .02) pide();
+}
+let giroF = 0;
+// ---------- final ----------
+function acaba() {
+  const antes = fase; para(); if (antes !== 'corre' || traza.length < 5) { fase = ''; $('nav').hidden = true; $('inicio').hidden = false; return; }
+  fase = 'fin'; $('nav').hidden = true; $('final').hidden = false; const T = traza.map(p => Motor.aUTM(p[1], p[2])), S = T.map((p, i) => { let a = 0, b = 0, n = 0; for (let k = Math.max(0, i - 1); k <= Math.min(T.length - 1, i + 1); k++) { a += T[k][0]; b += T[k][1]; n++; } return [a / n, b / n]; });
+  const L = Motor.largo(S), min = Math.round((traza[traza.length - 1][0] - traza[0][0]) / 6e4), todo = g.s / g.largo > .97; $('fT').textContent = esDemo ? 'Así quedaría tu dibujo' : todo ? '¡Escrito!' : 'Esto es lo que llevas'; $('fD').textContent = `${dist(L)} en ${min} min. ` + (esDemo ? 'Es una demostración con el error normal de un móvil.' : 'Dibujado con las posiciones de tu móvil, sin retocar la línea.');
+  const k = $('dib'), x = k.getContext('2d'), X = S.map(p => p[0]), Y = S.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), s = Math.min(920 / (b - a || 1), 780 / (d - c || 1)); x.fillStyle = '#c8371f'; x.fillRect(0, 0, 1080, 1080); x.strokeStyle = '#fff'; x.lineWidth = 11; x.lineJoin = x.lineCap = 'round'; x.beginPath(); S.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](540 + (p[0] - (a + b) / 2) * s, 470 - (p[1] - (c + d) / 2) * s)); x.stroke(); x.fillStyle = '#fff'; x.font = '600 40px Barlow,sans-serif'; x.fillText(`${dist(L)} · ${min} min` + (esDemo ? ' · demostración' : ''), 80, 985); x.font = '500 30px Barlow,sans-serif'; x.fillText('Run Your Words', 80, 1030);
+}
+$('acaba').onclick = () => { if (fase !== 'corre' || esDemo || g.s / g.largo > .97 || confirma) { confirma = false; $('acaba').textContent = 'Terminar'; acaba(); } else { confirma = true; $('acaba').textContent = '¿Seguro?'; setTimeout(() => { confirma = false; $('acaba').textContent = 'Terminar'; }, 4000); } }; let confirma = false;
+const baja = async (nombre, b) => { const f = new File([b], nombre, { type: b.type }); if (/Mobi|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const nom = () => texto.toLowerCase().replace(/ /g, '-') + (esDemo ? '-demo' : '');
+$('imagen').onclick = () => $('dib').toBlob(b => baja(nom() + '.png', b), 'image/png');
+$('gpx').onclick = () => baja(nom() + '.gpx', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Run Your Words (prototipo)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + texto + (esDemo ? ' (demo)' : '') + '</name><type>running</type><trkseg>\n' + traza.map(p => `<trkpt lat="${p[2]}" lon="${p[1]}"><time>${new Date(p[0]).toISOString()}</time></trkpt>`).join('\n') + '\n</trkseg></trk>\n</gpx>\n'], { type: 'application/gpx+xml' }));
+$('otra').onclick = () => { $('final').hidden = true; $('inicio').hidden = false; }; $('ya').onclick = () => { guardado = 0; arranca(false); }; $('demo').onclick = () => arranca(true); addEventListener('hashchange', () => location.reload());
+}</script></body></html>

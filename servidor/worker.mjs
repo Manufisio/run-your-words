@@ -2,6 +2,7 @@
 // 1) Abre la página de pago de Stripe de la Fundación. 2) Comprueba con Stripe que está pagado.
 // 3) Entrega el mapa en la web y lo envía por correo. El dinero va a la cuenta de Stripe de CRIS: aquí no pasa nada.
 import Motor from '../web/motor.js';
+import Seguir from '../web/guia.js';
 
 const PALABRAS = { 'CRIS CONTRA EL CANCER': 'CRIS CONTRA EL CÁNCER', CRIS: 'CRIS', CONTRA: 'CONTRA', EL: 'EL', CANCER: 'CÁNCER' };
 const MIN = 5, MAX = 3000, DIAS = 60 * 60 * 24 * 60;
@@ -72,7 +73,7 @@ async function aviso(req, env) {
   const km = (d.recorridos[0].metros / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.CORREO_CLAVE, 'content-type': 'application/json', 'idempotency-key': s.id }, body: JSON.stringify({
     from: env.CORREO_DE, to: [para], subject: `Tu mapa para correr ${p}`,
-    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos tu mapa, ${p}: ${km} km de un solo trazo.\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nDurante 60 días puedes verlo en el mapa y descargar los otros sitios aquí:\n${env.SITIO}?pago=${s.id}\n`,
+    text: `Gracias por tu donativo a la Fundación CRIS contra el Cáncer.\n\nTe adjuntamos tu mapa, ${p}: ${km} km de un solo trazo.\n\nPara seguirlo con la flecha en el móvil, abre este enlace allí:\n${new URL('../guia.html', env.SITIO)}#t=${encodeURIComponent(d.palabra)}&r=${Seguir.mete(d.recorridos[0].ruta)}\n\nEn Garmin, abre el archivo en el móvil con Garmin Connect, guárdalo como trayecto y envíalo al reloj. En COROS, Suunto y Polar, ábrelo con la app de tu reloj.\n\nEmpieza a grabar en la salida y no pares hasta la última letra. Mira antes el recorrido: el mapa no sabe de obras ni de horarios de parques.\n\nDurante 60 días puedes verlo en el mapa y descargar los otros sitios aquí:\n${env.SITIO}?pago=${s.id}\n`,
     attachments: [{ filename: d.palabra.toLowerCase().replace(/ /g, '-') + '.gpx', content: btoa(bin) }] }) });
   if (!r.ok) { console.log('correo', r.status); return new Response('correo', { status: 500 }); } // Stripe lo reintenta
   await env.MAPAS.put(clave, '1', { expirationTtl: DIAS }); return new Response('ok');
