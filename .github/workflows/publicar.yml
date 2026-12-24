@@ -1,0 +1,33 @@
+name: Preparar mapa y publicar
+# Descarga OpenStreetMap, se queda con lo que se puede hacer a pie y publica la web en la rama gh-pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium shapely pyproj numpy
+      - name: Descargar el extracto de Madrid
+        run: curl -fsSL --retry 3 -o madrid.osm.pbf https://download.geofabrik.de/europe/spain/madrid-latest.osm.pbf && ls -la madrid.osm.pbf
+      - name: Red a pie
+        run: python herramientas/preparar_osm.py madrid.osm.pbf web/datos
+      - name: Recorridos de muestra
+        run: node herramientas/ejemplos.js && du -sh web/datos
+      - name: Publicar en gh-pages
+        run: |
+          cd web && touch .nojekyll && git init -q -b gh-pages
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Web generada desde $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

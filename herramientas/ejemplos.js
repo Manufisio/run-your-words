@@ -1,0 +1,6 @@
+// Precalcula los recorridos de muestra de la portada.
+const fs=require('fs'),M=require('../web/motor.js'),D=__dirname+'/../web/datos/';
+const o={};for(const [k,t,km,z,c] of [['cris','CRIS',5,'Salamanca',[442234,4475374]],['contra','CONTRA',10,'Salamanca',[442234,4475374]],['el','EL',3,'Salamanca',[442234,4475374]],['cancer','CANCER',10,'Salamanca',[442234,4475374]],['casate','CASATE',10,'Salamanca',[442234,4475374]],['todos','TODOS',9,'Salamanca',[442234,4475374]]]){
+const [x,y]=c,d=M.disena(t,1),h=km*1000/M.largoUnidad(d)/1.1,r=Math.round(1300+d.ancho*h/2+h),q=[];for(let i=Math.floor((x-r)/8000);i<=(x+r)/8000;i++)for(let j=Math.floor((y-r)/8000);j<=(y+r)/8000;j++){const f=D+i+'_'+j+'.json';if(fs.existsSync(f))q.push({i,j,...JSON.parse(fs.readFileSync(f))})}
+const R=M.red(q,[x-r,y-r,x+r,y+r]);const orden={cancer:3};o[k]={texto:t,zona:z,x,y,km,rutas:M.busca(R,t,x,y,km*1000).map(s=>({ruta:s.ruta,metros:Math.round(s.metros),error:+s.error.toFixed(4),calles:M.calles(R,s.aris).map(c=>({n:c.n,m:Math.round(c.m)})),tipos:M.tipos(R,s.aris)}))};if(orden[k]){const z=o[k].rutas.splice(orden[k],1);o[k].rutas.unshift(...z)}console.log(k,o[k].rutas.map(r=>[r.metros,r.error]))}
+fs.writeFileSync(D+'ejemplos.json','{\n'+Object.entries(o).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'\n}');
