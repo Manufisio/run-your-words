@@ -5,7 +5,7 @@ import sys, os, re, json, time, shutil, hashlib, subprocess as sp
 A = os.path.dirname(os.path.abspath(__file__)); WEB = A + '/../web'; previa = sys.argv[1] if len(sys.argv) > 1 else ''; una = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else []
 L = json.loads(re.search(r'/\*json\*/(.*?)/\*fin\*/', open(WEB + '/ciudades.js', encoding='utf-8').read(), re.S).group(1))
 T = [c for c in L if (c['id'] in una if una else c['publicada'])]; assert T, 'ciudad desconocida'
-reglas = b''.join(open(f'{A}/{f}', 'rb').read() for f in ('preparar_osm.py', 'explanadas.py', 'arbolado.py'))
+reglas = b''.join(open(f'{A}/{f}', 'rb').read() for f in ('preparar_osm.py', 'explanadas.py', 'arbolado.py', 'pendiente.py'))
 def corre(*a): print('+', *a, flush=True); sp.run([str(x) for x in a], check=True)
 for c in T:
     out = f"{WEB}/datos/{c['id']}"; antes = f"{previa}/datos/{c['id']}"; f = c.get('foto') or {}
@@ -21,4 +21,6 @@ for c in T:
     if f.get('arboles'):
         mem = next((m for m in (antes + '/arbolado.json', previa + '/datos/arbolado.json') if os.path.exists(m) and (c['id'] == 'madrid' or m.startswith(antes))), '')
         corre(sys.executable, A + '/arbolado.py', out, c['epsg'], f['url'], f['capa'], mem)
+    if c['extracto'].startswith('europe/spain'):
+        mem = antes + '/pendiente.json'; corre(sys.executable, A + '/pendiente.py', out, c['epsg'], mem)
     json.dump({'huella': huella, 'fecha': int(time.time())}, open(out + '/hecho.json', 'w'))
