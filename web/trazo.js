@@ -29,10 +29,14 @@
         let bien = 0; for (let j = 0; j < n; j++) if (new Float32Array(w.memory.buffer, w.salida(j), 12)[7] < 1) bien++; if (bien >= (opc.basta || 5)) break fuera; } const t1 = Date.now();
       const o = [], X = new Float32Array(w.memory.buffer, w.xs()), Y = new Float32Array(w.memory.buffer, w.ys()), OR = new Int32Array(w.memory.buffer, w.origen()), LA = new Float32Array(w.memory.buffer, w.largos());
       for (let i = 0; i < n; i++) { const p = w.salida(i), f = new Float32Array(w.memory.buffer, p, 12), q = new Int32Array(w.memory.buffer, p + 48, 2), nn = q[1], no = new Int32Array(w.memory.buffer, p + 56, nn), tr = new Int32Array(w.memory.buffer, p + 56 + 4 * 9000, nn);
-        const ruta = [], aris = []; for (let j = 0; j < nn; j++) { ruta.push([X[no[j]] + cx, Y[no[j]] + cy]); if (tr[j] >= 0) aris.push([OR[tr[j]], LA[tr[j]]]); }
+        // Pasos [nudo, tramo por el que se llega]. Se quitan idas y vueltas de menos de 25 m y puntos que no cambian la línea.
+        const ps = []; for (let j = 0; j < nn; j++) if (!ps.length || ps[ps.length - 1][0] !== no[j]) ps.push([no[j], tr[j]]);
+        for (let j = 1; j < ps.length - 1; j++) { let k = 0, d = 0; while (j - k - 1 >= 0 && j + k + 1 < ps.length && ps[j - k - 1][0] === ps[j + k + 1][0]) { d += LA[ps[j + k + 1][1]]; k++; } if (k && d < 25) { ps.splice(j - k + 1, 2 * k); j = Math.max(0, j - k - 1); } }
+        const aris = ps.slice(1).map(([, e]) => [OR[e], LA[e]]), ruta = []; for (const [v] of ps) { const q = [X[v], Y[v]], b = ruta[ruta.length - 1], a = ruta[ruta.length - 2]; if (a) { const ux = b[0] - a[0], uy = b[1] - a[1], vx = q[0] - b[0], vy = q[1] - b[1], lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy); if (lv && ux * vx + uy * vy > 0 && Math.abs(ux * vy - uy * vx) < .002 * lu * lv) ruta.pop(); } ruta.push(q); }
+        for (const q of ruta) { q[0] = Math.round(q[0] + cx); q[1] = Math.round(q[1] + cy); } for (let j = ruta.length - 1; j; j--) if (ruta[j][0] === ruta[j - 1][0] && ruta[j][1] === ruta[j - 1][1]) ruta.splice(j, 1);
         const cal = [], tipos = [0, 0, 0]; for (const [e, l] of aris) { const E = R.ar[e], m = E.n || 'Camino sin nombre', u = cal[cal.length - 1]; if (u && u.n === m) u.m += l; else cal.push({ n: m, m: l }); tipos[E.t] += l; }
         const cl = f[7] <= 1.4 ? 2 : f[7] <= 2.1 ? 1 : 0; // límites puestos mirando cientos de dibujos: 2 = se lee bien, 1 = se reconoce, 0 = no se enseña
-        o.push({ ruta, calles: cal, tipos: tipos.map(Math.round), cl, leg: cl > 1 ? 1 : .85, peor: cl > 1 ? 1 : .5, med: f[0], peor0: f[1], pp: f[2], metros: f[3], giro: f[4], alto: f[5], lejos: f[6], nota: f[7], sucio: f[8], rara: f[9], x: f[10] + cx, y: f[11] + cy }); }
+        o.push({ ruta, calles: cal, tipos: tipos.map(Math.round), cl, leg: cl > 1 ? 1 : .85, peor: cl > 1 ? 1 : .5, med: f[0], peor0: f[1], pp: f[2], metros: Motor.largo(ruta), giro: f[4], alto: f[5], lejos: f[6], nota: f[7], sucio: f[8], rara: f[9], x: f[10] + cx, y: f[11] + cy }); }
       o.sort((a, b) => a.nota - b.nota); const s = []; for (const k of o) if ((k.cl || opc.todo) && s.length < (opc.cuantos || 4) && s.every(z => Math.hypot(z.x - k.x, z.y - k.y) > .5 * k.alto || Math.abs(z.giro - k.giro) > 12)) s.push(k);
       s.info = { ms: t1 - t0, cuentas: [...new Int32Array(w.memory.buffer, w.cuentas(), 40)], total: n }; return s;
     }
