@@ -41,5 +41,5 @@ with ThreadPoolExecutor(4) as p: R = list(p.map(mide, E))
 S = [[*e[:4], e[4] if len(e) > 4 else -1, c] for e, (_, (c, t)) in zip(E, R) if c < 0 or (c <= 12 and t <= 1)]
 open(f'{D}/explanadas.json', 'w').write('[\n' + ',\n'.join(json.dumps(s, ensure_ascii=False, separators=(',', ':')) for s in S) + '\n]')
 json.dump({k: v for k, v in R if v[0] >= 0}, open(f'{D}/pendiente.json', 'w'), separators=(',', ':'))
-c = np.array([v[0] for _, v in R]); for e, (_, v) in sorted(zip(E, R), key=lambda q: -q[0][2])[:14]: print('  ', e[2], e[3], v)
-print('medidos', len(E), 'sin dato', int((c < 0).sum()), 'mediana', float(np.median(c[c >= 0])) if (c >= 0).any() else '-', 'descartados por cuestas', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')
+for e, (_, v) in sorted(zip(E, R), key=lambda q: -q[0][2])[:14]: print('  ', e[2], e[3], v)
+c = np.array([v[0] for _, v in R]); print('medidos', len(E), 'sin dato', int((c < 0).sum()), 'mediana', float(np.median(c[c >= 0])) if (c >= 0).any() else '-', 'descartados por cuestas', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')
