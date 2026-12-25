@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es" data-campana="cris"><head><meta charset="utf-8"><base href="../"><title>Corre por CRIS</title>
+<meta name="description" content="Elige una palabra, haz un donativo y corre tu parte de la frase. Prototipo.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es https://data.geopf.fr https://basemap.nationalmap.gov; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="letra.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17131a);--ink:light-dark(#1f1722,#f6eff2);--sub:light-dark(#5f5463,#bcb0bf);--pista:light-dark(#c8371f,#b5301a);--linea:light-dark(#d5331a,#ff6a4d);--cielo:light-dark(#cde7f6,#17384a);--raya:light-dark(#e3dce4,#3a323e);--mapa:light-dark(#f7f4f6,#201a24);--calle:light-dark(#c9c0cb,#51465a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:25px}
+p{margin:0;max-width:66ch}a{color:inherit}[hidden]{display:none!important}
+.band{padding-block:clamp(28px,4.5vw,60px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
+button,.boton{font:600 17px/1.2 Barlow,system-ui,sans-serif;min-height:46px;padding:11px 18px;border-radius:6px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #2b8fc4;outline-offset:2px}
+input{font:500 17px Barlow,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none}.logo svg{height:38px;fill:none;stroke:var(--linea);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}.logo b{font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+header nav{display:flex;gap:2px;margin-inline:-10px}header nav a{padding:12px 10px;text-decoration:none;font-weight:500}
+header nav a[aria-current]{box-shadow:inset 0 -4px var(--linea);font-weight:600}
+.pista{background:var(--pista);color:#fff}
+.intro{padding-block:clamp(22px,3vw,38px) clamp(16px,2vw,24px)}.intro p{margin-top:10px;font-size:18px}
+</style>
+<header><a class="logo" href="cris/"><svg viewBox="-12 -12 322 174" role="img" aria-label="RYW"><path d="M62 100 45 50H0M0 50V0H62V50H45M0 50V145M0 145H127M127 145V50L92 0M127 50 162 0M127 145H217V100L192 0M217 100 242 40 267 100 292 0"/></svg><b>Corre por CRIS</b></a><span class="por">Prototipo de <a href="./">Run Your Words</a></span></header>
+
+<main>
+<section data-v="mensaje" class="pista band intro"><div class="in"><h1>Escribe lo que quieras corriendo</h1><p>Pon una palabra o una frase, di por dónde corres y te damos un recorrido que se puede hacer a pie. Lo sigues con el móvil o con el reloj, en un solo trazo y sin pararlo.</p></div></section>
+
+<style>
+.cr .isa{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:17px}.isa svg{height:38px;flex:none;fill:none;stroke:var(--linea);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.cr{background:var(--cielo)}.cr .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 48px;align-items:center}
+.cr p{margin-top:12px;font-size:18px}.frase{margin:0}
+.frase figure{margin:0}.frase svg{display:block;width:100%;height:auto;max-height:430px}.frase figcaption{font-size:15px;margin-top:6px}
+.trazo{fill:none;stroke:var(--linea);stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:820px){.cr .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section data-v="cris" class="cr band" hidden><div class="in"><div><h1>Escribe «CRIS contra el cáncer» corriendo</h1><p>Corre la frase entera de una vez, en un solo trazo, con el móvil o con el reloj. En un parque o una explanada sale en unos 5 km. Dona, recibe el mapa y dibújala. Si prefieres algo más corto, elige una sola palabra.</p><p class="isa"><svg viewBox="-10 -10 244 165" aria-hidden="true"><path d="M0 0V145H81V100M112 0H50V50H112V100H50M81 145H162V0H224V100M162 50H224"/></svg><span>Powered by: <b>Isa inspiration</b></span></p></div><figure class="frase" id="frase"></figure></div></section>
+
+<style>
+.em .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:center}.em p{margin-top:12px;font-size:18px}
+.em svg{width:100%;height:auto;overflow:visible}.em .trazo{stroke:#fff}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-top:24px}
+.sim label{display:block;font-weight:600;margin-bottom:22px}.sim output{float:right;font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;display:block}
+.res div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--raya)}.res strong{font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap}.res .g strong{font-size:54px;color:var(--linea)}
+.nota{font-size:15px;color:var(--sub);margin-top:14px}
+@media(max-width:820px){.em .in,.sim{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section data-v="empresas" class="pista band em" hidden><div class="in"><div><h1>Una campaña solidaria que se corre con vuestra palabra</h1><p>La empresa elige palabra y causa. Cada empleado o cliente la escribe corriendo en su barrio, y cada recorrido terminado suma un donativo que paga la empresa.</p></div><div id="dibtodos"></div></div></section>
+<section data-v="empresas" class="band" hidden><div class="in"><h2>Simula una campaña</h2><div class="sim"><div>
+<label for="part">Personas que corren <output id="oPart"></output><input type="range" id="part" min="25" max="2000" step="25" value="300"></label>
+<label for="don">Donativo de la empresa por recorrido <output id="oDon"></output><input type="range" id="don" min="1" max="30" value="10"></label>
+<label for="kms">Kilómetros por persona <output id="oKms"></output><input type="range" id="kms" min="3" max="15" value="6"></label></div>
+<div class="res"><div class="g"><span>Para la causa</span><strong id="rCausa"></strong></div><div><span>Kilómetros corridos</span><strong id="rKm"></strong></div><div><span>Servicio de la plataforma</span><strong id="rFee"></strong></div><div><span>Coste total para la empresa</span><strong id="rTot"></strong></div>
+<p class="nota">Es una simulación con una tarifa de trabajo sin validar: 4 € por participante, con un mínimo de 900 €, sin IVA. El donativo va íntegro a la causa.</p></div></div></div></section>
+
+<style>
+.tool{display:grid;grid-template-columns:380px minmax(0,1fr);min-height:600px}
+.panel{padding:22px max(24px,2vw) 24px max(5vw,16px);display:flex;flex-direction:column;gap:14px}
+@media(min-width:1380px){.tool{grid-template-columns:minmax(420px,34vw) minmax(0,1fr)}.panel{padding-left:max(5vw,calc((100vw - 1240px)/2))}}
+.panel label,.et{font-weight:600;display:block;margin-bottom:5px}
+.panel input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
+.panel #palabra{font:700 25px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.primario{background:var(--pista);border-color:var(--pista);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:8px 14px;border-color:var(--raya)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zona{position:relative}.lista{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--bg);border:2px solid var(--ink);border-top:0;border-radius:0 0 6px 6px;max-height:270px;overflow:auto}
+.lista button{display:block;width:100%;text-align:left;border:0;border-radius:0;font-weight:500}.lista button:hover,.lista button.on{background:var(--cielo)}.lista small{color:var(--sub);font-size:15px}
+.mapa{position:sticky;top:0;align-self:start;height:min(100vh,720px);background:var(--mapa);min-height:420px}.mapa canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}.ctl button,.aqui{background:var(--bg);color:var(--ink);border-color:var(--ink);width:46px;padding:0;font-size:22px}.aqui{position:absolute;left:12px;top:12px;width:auto;padding:0 14px;font-size:16px}
+#sat{font-size:14px;width:auto;padding:0 10px}
+.tapa{position:absolute;left:12px;right:12px;bottom:12px;background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:10px 14px;font-weight:500;max-width:430px}.mapa.plantilla{background:var(--bg)}.mapa.plantilla canvas{touch-action:auto;cursor:default}.mapa.plantilla .ctl,.mapa.plantilla .atr,.mapa.plantilla .aqui{display:none}.atr{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px;color:var(--sub)}
+.carga{position:absolute;left:12px;right:12px;bottom:34px;background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:12px 14px;font-weight:500;max-width:420px}.carga i{display:block;height:6px;background:var(--linea);width:0;margin-top:8px;border-radius:3px}
+.datos{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;border-top:1px solid var(--raya);padding-top:14px}.datos b{white-space:nowrap;font:700 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:block}.datos span{font-size:15px;color:var(--sub)}
+.fia{border:2px solid var(--raya);border-left:8px solid var(--c);border-radius:6px;padding:12px 14px;display:grid;gap:6px}.fia b{font-size:18px}.fia p{font-size:15px;line-height:1.4}.fia[data-n=alta]{--c:light-dark(#1f7a4d,#4fbf87)}.fia[data-n=media]{--c:light-dark(#c98a00,#f0b429)}.fia[data-n=baja],.fia[data-n=no]{--c:var(--linea)}.fia .chips:empty{display:none}.fia .chips{margin-top:4px}.panel select{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}.zona .yo{margin-top:8px;min-height:44px}
+.panel .pq{font-size:15px;color:var(--sub);line-height:1.4}.acc{display:grid;gap:8px}
+.dona h2{font-size:27px}.dona #otro{margin-top:5px}.dona .chips button{background:var(--bg);flex:1 0 auto}.dona .chips button[aria-pressed=true]{background:var(--ink)}#demo{border-top:2px solid var(--ink);padding-top:12px;display:grid;gap:10px}.por{font-size:16px}.dona{background:var(--cielo);margin-inline:-14px;padding:14px;border-radius:6px;display:grid;gap:10px}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}.panel{padding-inline:max(5vw,16px);display:contents}.panel>*{margin-inline:max(5vw,16px)}.panel>.dona{margin-inline:max(calc(5vw - 14px),4px)}.tool{row-gap:14px;padding-block:18px}.mapa{position:relative;order:1;height:min(105vw,58vh);min-height:330px}.abajo{order:2}}
+</style>
+<section id="taller" class="tool" aria-label="Generador de recorridos"><div class="panel">
+<div id="cajaPalabra"><label for="palabra">Tu palabra o frase</label><input type="text" id="palabra" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="CASATE"></div>
+<div id="cajaCris" hidden><span class="et">Qué quieres correr</span><div class="chips" id="chips"></div></div>
+<div id="cajaCiudad" hidden><label for="ciudad">Ciudad</label><select id="ciudad"></select></div>
+<div class="zona"><label for="zona">Desde dónde buscamos</label><input type="text" id="zona" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista" value="Barrio de Salamanca"><div class="lista" id="lista" role="listbox" hidden></div><button class="yo" id="yo">Usar mi ubicación</button><p class="pq">Un barrio, un municipio o una calle. Es solo el centro de la búsqueda: el recorrido puede salirse y pasar por otros barrios, según los kilómetros.</p></div>
+<div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="true" data-m="red">Calles y caminos</button><button aria-pressed="false" data-m="libre">Campo o parque abierto</button></div><p class="pq">Por calles, las letras se adaptan a tu barrio y quedan como escritas a mano. Si no se leen, no te las enseñamos. En campo abierto salen más rectas, pero el terreno puede tener cuestas o taludes.</p></div>
+<div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="24" step="1" value="10"><p class="pq" id="consejo"></p></div>
+<div id="cajaLejos" hidden><label for="alcance">Hasta dónde te mueves para correr</label><select id="alcance"><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select></div>
+<div id="cajaGiro" hidden><label for="giro">Giro <output id="oGiro" style="float:right">0°</output></label><input type="range" id="giro" min="-90" max="90" step="5" value="0"><p class="pq">Si prefieres otro sitio, arrastra el mapa y pulsa «Dibujar en esta zona». En rojo, zonas bloqueadas: edificios, agua, cultivos o terreno privado. En verde, arbolado.</p></div>
+<button class="primario" id="dibuja">Dibujar recorrido</button>
+<div class="fia abajo" id="fia" role="status" hidden><b id="fiaT"></b><p id="fiaP"></p><div class="chips" id="fiaB"></div></div>
+<div class="datos abajo" id="datos" aria-live="polite"></div>
+<div class="abajo" id="cajaOps"><span class="et" id="etOps">Otras colocaciones cerca</span><div class="chips" id="ops"></div></div>
+<div class="dona abajo" id="dona" hidden><h2>Dona y llévate este mapa</h2><p>Ves la forma. Al donar aparece el mapa y puedes correrlo con el móvil o con el reloj, con todos los sitios de la lista.</p>
+<div class="chips" id="importes" role="group" aria-label="Importe del donativo"><button data-e="5">5 €</button><button data-e="10">10 €</button><button data-e="20">20 €</button><button data-e="50">50 €</button></div>
+<label for="otro">Otra cantidad, en euros<input type="text" id="otro" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+<button class="primario" id="pagar"></button><p class="pq" id="notaPago"></p>
+<div id="demo" hidden><p><b>Aquí se abriría la página de pago de la Fundación</b>, con tarjeta o Bizum. Es un prototipo: no se cobra nada.</p><button id="simula">Simular el donativo</button></div></div>
+<div class="dona abajo" id="gracias" role="status" hidden><h2></h2><p></p></div>
+<div class="acc abajo"><button class="primario" id="movil">Correr con el móvil</button><button id="enviar">Enviar el recorrido a mi móvil</button><button id="gpx">Descargar para el reloj (GPX)</button><button id="png">Guardar imagen para compartir</button><p class="pq" id="esCris" hidden>¿Corres por CRIS contra el Cáncer? <a href="cris/">Hazlo en su campaña</a> y tu mapa suma un donativo.</p><p class="pq" id="precio">Gratis para particulares.</p><p class="pq" id="aviso" role="status"></p></div>
+</div><div class="mapa" id="mapa"><canvas id="c" role="img" aria-label="Mapa con el recorrido"></canvas><button class="aqui" id="aqui" hidden>Dibujar en esta zona</button><div class="ctl"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button><button id="todo" aria-label="Ver el recorrido entero">⤢</button><button id="girar" aria-label="Girar el mapa">↻</button><button id="norte" aria-label="Cambiar entre el norte arriba y la palabra recta"><svg viewBox="-12 -12 24 24" width="24" height="24" aria-hidden="true"><path d="M0-11 5 0H-5Z" fill="#ff5a3c"/><path d="M0 11 5 0H-5Z" fill="currentColor"/></svg></button><button id="sat" hidden aria-pressed="false">Foto aérea</button></div><div class="carga" id="carga" hidden><span id="cargaT"></span><i></i></div><div class="tapa" id="tapa" hidden></div><div class="atr" id="atr">© colaboradores de OpenStreetMap</div></div></section>
+
+<style>
+.usos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 44px;margin-top:26px}.usos svg{display:block;width:100%;height:96px}.usos h3{margin:16px 0 8px}.usos b{display:block;margin-top:10px}
+@media(max-width:820px){.usos{grid-template-columns:minmax(0,1fr)}.usos svg{height:84px}}
+</style>
+<section data-v="mensaje" class="band"><div class="in"><h2>Una pedida, una causa o toda una empresa</h2><div class="usos">
+<article><div data-dib="casate"></div><h3>Para ti</h3><p>Pedir matrimonio, felicitar un cumpleaños o correr por el nombre de alguien. Eliges palabra o frase, zona y distancia, y lo corres con el móvil o con el reloj.</p><b>Gratis</b></article>
+<article><div data-dib="cris"></div><h3>Para una causa</h3><p>La entidad tiene su propia sección con su palabra. Los corredores donan directamente a la entidad. <a href="cris/">CRIS contra el Cáncer</a> sería la primera.</p><b>Para CRIS: gratis</b></article>
+<article><div data-dib="todos"></div><h3>Para una empresa</h3><p>Elige palabra y causa, y dona por cada recorrido que terminan sus empleados o clientes. Con su sección, su marca y un recuento final. <a href="#empresas">Simula una campaña</a>.</p><b>Cuota por campaña</b></article></div></div></section>
+
+<style>
+.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 36px;margin-top:22px;padding:0;list-style:none}.pasos h3{margin-bottom:6px}
+@media(max-width:900px){.pasos{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pasos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section data-v="cris" class="band" hidden><div class="in"><h2>Cómo sería la campaña</h2><ol class="pasos"><li><h3>Eliges la frase y tu zona</h3><p>Te buscamos el espacio abierto más cercano donde cabe. También puedes correr una sola palabra, en un parque o por tus calles.</p></li><li><h3>Donas a CRIS</h3><p>Con tarjeta o Bizum, en la página de pago de la Fundación. El dinero va directo a su cuenta.</p></li><li><h3>Recibes el mapa</h3><p>Al momento ves por qué calles pasa. Te llega también por correo.</p></li><li><h3>La corres y la enseñas</h3><p>Corriendo o andando. Luego la subes a redes y retas a otros a dibujarla.</p></li></ol></div></section>
+<section data-v="empresas" class="band" hidden><div class="in"><h2>Qué se lleva la empresa</h2><ol class="pasos"><li><h3>Su propia sección</h3><p>Con su marca, su palabra o su frase y la causa que elija.</p></li><li><h3>Para todos los niveles</h3><p>Una frase cabe en un parque, en 3 a 5 km andando o corriendo. También por las calles de cada uno.</p></li><li><h3>Recuento</h3><p>Recorridos terminados, kilómetros y donativo acumulado.</p></li><li><h3>Material para contar</h3><p>Los mapas de todos, listos para la memoria y las redes.</p></li></ol></div></section>
+
+<style>
+.reloj{background:var(--cielo)}.reloj .in{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px 56px}.reloj h2+p{margin-top:12px}
+details{border-top:2px solid var(--ink)}details:last-child{border-bottom:2px solid var(--ink)}summary{padding:13px 0;font-weight:600;cursor:pointer;font-size:18px}details ol,details p{margin:0 0 16px;padding-left:22px}details p{padding-left:0}
+@media(max-width:820px){.reloj .in{grid-template-columns:minmax(0,1fr)}}
+.ojo ul{margin:16px 0 0;padding-left:20px;columns:2;column-gap:56px}.ojo li{break-inside:avoid;margin-bottom:8px}@media(max-width:700px){.ojo ul{columns:1}}
+footer{padding:26px max(5vw,16px) 34px}footer p{font-size:15px;max-width:90ch;margin:0 auto 8px;max-width:1240px}
+</style>
+<section class="reloj band"><div class="in"><div><h2>Con el móvil o con el reloj</h2><p>Con el móvil no necesitas instalar nada. Para el reloj, el archivo es un GPX, el formato que leen casi todos los relojes deportivos. Los nombres de los menús cambian un poco según el modelo.</p></div><div>
+<details open><summary>Solo con el móvil</summary><ol><li>Pulsa «Correr con el móvil». Si estás en el ordenador, envíate el recorrido.</li><li>Ve a la salida. Hay un botón para llegar con Google Maps.</li><li>Sigue la flecha. Una voz te avisa de cada giro.</li><li>Lleva la pantalla encendida: si bloqueas el móvil, deja de grabar.</li><li>Al terminar te llevas la imagen de lo que has dibujado.</li></ol></details>
+<details><summary>Garmin</summary><ol><li>En el móvil, abre el archivo descargado y elige abrirlo con Garmin Connect. En el ordenador, entra en Garmin Connect y busca Trayectos, Importar.</li><li>Guárdalo como trayecto de carrera.</li><li>Pulsa el icono de enviar al dispositivo y sincroniza.</li><li>En el reloj, elige Correr, abre el menú, entra en Navegación, Trayectos, y selecciónalo.</li></ol></details>
+<details><summary>COROS, Suunto y Polar</summary><ol><li>Abre o comparte el archivo con la app de tu reloj.</li><li>Guarda la ruta.</li><li>Sincronízala con el reloj y actívala al empezar a correr.</li></ol></details>
+<details><summary>Apple Watch y Samsung</summary><p>En Apple Watch hace falta una app que lea GPX, como WorkOutDoors. En Samsung, Samsung Health admite rutas GPX en los Galaxy Watch5 Pro y Watch Ultra.</p></details>
+</div></div></section>
+<section class="ojo band"><div class="in"><h2>Antes de salir</h2><ul><li>Mira el recorrido entero. El mapa evita autovías, pasos prohibidos y fincas privadas marcadas, pero no sabe de obras, de horarios de parques ni de todas las urbanizaciones cerradas.</li><li>Fiabilidad alta quiere decir que los mapas y la foto aérea coinciden, no que alguien haya ido a verlo.</li><li>Si avisa de un tramo de carretera sin datos de acera, compruébalo antes o elige otra colocación.</li><li>Respeta semáforos y pasos de peatones. Aquí no hay prisa.</li><li>En parque o explanada, ve despacio y pon el reloj a grabar cada segundo. El GPS falla unos metros y las letras son pequeñas.</li><li>Es un solo trazo: empieza a grabar en la salida y no cortes hasta la última letra. La línea de abajo une las letras.</li><li>Puedes parar en un semáforo. Lo que estropea el dibujo es moverte con el reloj en pausa, porque luego traza una recta.</li><li>La salida y la meta no coinciden. Piensa cómo vuelves.</li><li>Si publicas el mapa, no empieces en la puerta de tu casa.</li></ul></div></section>
+</main>
+<footer class="pista"><p>© 2026 Run Your Words. Todos los derechos reservados. Calles: colaboradores de OpenStreetMap. Altitudes: MDT05 CC BY 4.0 scne.es. Prototipo para enseñar la idea. No es una web oficial de la Fundación CRIS contra el Cáncer ni recauda dinero: todavía no hay pagos.</p><p>Zona cubierta en esta versión: <span id="zonaCubierta">Comunidad de Madrid</span>. Calles, sendas y caminos: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL.</p></footer>
+
+<script src="ciudades.js?v=5a223187"></script><script src="motor.js?v=5a223187"></script><script src="guia.js?v=5a223187"></script>
+<script src="app-8f1550a9fc.js"></script>
+</body></html>

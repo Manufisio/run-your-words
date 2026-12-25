@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Guía en el móvil · Run Your Words</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17131a">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es https://data.geopf.fr https://basemap.nationalmap.gov; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="letra.css">
+<style>
+:root{color-scheme:dark;--bg:#17131a;--ink:#f6eff2;--sub:#c6bbc9;--rojo:#ff5a3c;--boton:#c8371f;--sol:#ffd23f}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2{font:700 34px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;text-wrap:balance}p{margin:0}
+button,a.b{font:600 17px/1.2 Barlow,system-ui,sans-serif;min-height:50px;padding:10px 16px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+button.p{background:var(--boton);border-color:var(--boton);color:#fff}button:focus-visible,a:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+.hoja{position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:5}.hoja>div{max-width:520px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:16px}
+.hoja ul{margin:0;padding-left:20px;color:var(--sub)}.hoja li{margin-bottom:6px}.hoja svg{width:100%;max-height:34vh}.hoja .aviso{color:var(--sol)}.hoja canvas{width:100%;border-radius:6px}
+#nav{position:fixed;inset:0;display:flex;flex-direction:column}
+#orden{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:14px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;background:var(--bg);min-height:118px}#orden.fuera{background:#7a1f10}
+#orden svg{width:92px;height:92px;transition:transform .25s linear}#orden b{display:block;font:700 34px/1.02 "Barlow Condensed","Arial Narrow",sans-serif}#orden span{color:var(--sub);font-size:17px}#orden.fuera span{color:#fff}
+#mapa{flex:1;position:relative;min-height:0}#mapa canvas{position:absolute;inset:0;width:100%;height:100%}#gps{position:absolute;left:10px;top:10px;background:rgba(23,19,26,.86);padding:5px 10px;border-radius:5px;font-size:15px}#gps.mal{background:#7a1f10}#atr{position:absolute;right:0;bottom:0;background:rgba(23,19,26,.7);font-size:11px;padding:2px 6px}
+#pie{background:var(--bg);padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}#barra{height:8px;border-radius:4px;background:#3a323e;overflow:hidden}#barra i{display:block;height:100%;width:0;background:var(--rojo)}#cuenta{display:flex;justify-content:space-between;font-weight:600}.bs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bs button{padding:8px 6px;font-size:16px}
+@media(prefers-reduced-motion:reduce){#orden svg{transition:none}}
+@media(orientation:landscape) and (max-height:500px){#nav{display:grid;grid-template:auto auto/42% 58%}#mapa{grid-column:2;grid-row:1/3}}
+</style></head><body>
+<div id="nav" hidden><div id="orden"><svg viewBox="-50 -50 100 100" aria-hidden="true" id="flecha"><path d="M0-42 32 0H13V40H-13V0H-32Z" fill="#ffd23f"/></svg><svg viewBox="-50 -50 100 100" aria-hidden="true" id="vuelta" hidden><path d="M26 40V-8A24 24 0 0 0-22-8V12" fill="none" stroke="#ffd23f" stroke-width="17"/><path d="M-22 44-46 10H2Z" fill="#ffd23f"/></svg><div role="status"><b id="que"></b><span id="cuanto"></span></div></div>
+<div id="mapa"><canvas id="c" role="img" aria-label="Mapa con tu posición y la línea que tienes que seguir"></canvas><div id="gps"></div><div id="atr"></div></div>
+<div id="pie"><div id="barra"><i></i></div><div id="cuenta"><span id="hecho"></span><span id="queda"></span></div><a class="b" id="llegar2" target="_blank" rel="noopener" hidden>Llévame a la salida con Google Maps</a><div class="bs"><button id="voz" aria-pressed="true">Voz: sí</button><button id="pasa">Ya he girado</button><button id="acaba">Terminar</button></div></div></div>
+<div class="hoja" id="inicio"><div><h1 id="titulo">Guía en el móvil</h1><div id="forma"></div><p id="datos"></p>
+<button class="p" id="sigue" hidden>Continuar donde lo dejaste</button><button class="p" id="ya">Empezar</button><a class="b" id="llegar" target="_blank" rel="noopener">Cómo llegar a la salida</a><button id="demo">Ver una demostración</button><p class="aviso" id="error" role="alert"></p>
+<ul><li>Sigue la flecha. El móvil te avisa con voz de cada giro y guarda por dónde pasas.</li><li id="nv" hidden></li><li>Lleva la pantalla encendida y esta página abierta. Si bloqueas el móvil, deja de grabar.</li><li>Mejor andando o al trote. A más velocidad, el aviso del giro llega tarde.</li><li>Levanta la vista: la flecha no ve piedras, bicis ni coches.</li><li>Tu recorrido se guarda solo en tu móvil. La foto aérea de la zona se pide al servicio cartográfico oficial del país.</li></ul><p><a href="./" style="color:inherit">Volver a Run Your Words</a></p></div></div>
+<div class="hoja" id="final" hidden><div><h1 id="fT"></h1><canvas id="dib" width="1080" height="1080"></canvas><p id="fD"></p><button class="p" id="imagen">Guardar la imagen</button><button id="gpx">Descargar mi recorrido (GPX)</button><button id="otra">Volver al principio</button></div></div>
+<script src="ciudades.js?v=5a223187"></script><script src="motor.js?v=5a223187"></script><script src="guia.js?v=5a223187"></script><script src="app-667f3e9625.js"></script></body></html>
