@@ -30,4 +30,5 @@ m = await (await mapa(sesion.id)).json(); assert.equal(m.estado, 'pagado'); asse
   const gordo = new ReadableStream({ start(c) { for (let i = 0; i < 50; i++) c.enqueue(new Uint8Array(100000).fill(97)); c.close(); } }); assert.equal((await w.fetch(new Request(B + '/donar', { method: 'POST', headers: O, body: gordo, duplex: 'half' }), env)).status, 413);
   await donar(); Object.assign(sesion, { payment_status: 'paid', amount_total: 100 }); assert.equal((await (await mapa(sesion.id)).json()).recorridos, undefined); Object.assign(sesion, { amount_total: 1000, currency: 'jpy' }); assert.equal((await (await mapa(sesion.id)).json()).recorridos, undefined);
   assert.equal((await mapa(sesion.id)).headers.get('x-content-type-options'), 'nosniff'); }
+assert.equal((await w.fetch(new Request(B + '/donar', { method: 'POST', headers: O, body: JSON.stringify({ palabra: 'CRIS CONTRA EL CANCER', importe: 10, zona: 'x', recorridos: E.frase.rutas }) }), env)).status, 200); // la frase entera por calles
 console.log('Servidor correcto: sin pago no hay mapa, firmas falsas rechazadas, un correo con el GPX por donativo.');

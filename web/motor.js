@@ -152,6 +152,12 @@
     G: [[.66, [1,1,.35,1,0,.72,0,.28,.35,0,1,0,1,.45,.55,.45]]], J: [[.55, [1,1,1,.28,.7,0,.3,0,0,.25]]], P: [[.6, [0,0,0,.5,0,1,.7,1,1,.75,.7,.5,0,.5]]], S: [[.62, [1,1,.3,1,0,.75,.3,.5,.7,.5,1,.25,.7,0,0,0]]]
   };
   const formas = c => [...LETRAS[c].map(([w, p], v) => [w, p, v && c1.includes(c) ? 'MW'.includes(c) ? .3 : 1 : 0]), ...(CURVAS[c] || [])];
-  const M = { formas, RIVAL, cuadricula, huso, abierto, parte, disenaFrase, CUADRO, LETRAS, limpia, disena, largoUnidad, red, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
+  // Renglones para escribir una frase por calles: hasta 11 letras seguidas; más, en líneas parecidas de 10 como mucho. null si no se puede.
+  function renglones(texto) {
+    const P = limpia(texto).split(' '), n = P.join('').length; if (P.some(p => p.length > 12)) return null; if (n <= 11 || P.length === 1) return [P.join(' ')];
+    let mejor = null; const corta = (i, L) => { if (i === P.length) { const l = L.map(q => q.join('').length), c = Math.max(...l) + L.length * 2; if (Math.max(...l) <= 12 && (!mejor || c < mejor.c)) mejor = { c, L: L.map(q => q.join(' ')) }; return; } if (L.length) corta(i + 1, [...L.slice(0, -1), [...L[L.length - 1], P[i]]]); corta(i + 1, [...L, [P[i]]]); };
+    if (P.length > 10) return null; corta(0, []); return mejor && mejor.L;
+  }
+  const M = { renglones, formas, RIVAL, cuadricula, huso, abierto, parte, disenaFrase, CUADRO, LETRAS, limpia, disena, largoUnidad, red, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
   if (typeof module !== 'undefined') module.exports = M; else raiz.Motor = M;
 })(typeof self !== 'undefined' ? self : this);
