@@ -11,6 +11,8 @@ Los pagos están en `servidor/`, preparados pero sin conectar: por ahora la pág
 - Frases: en espacio abierto se reparten en líneas y se corren en zigzag, de un solo trazo. `herramientas/explanadas.py` busca los parques y explanadas donde caben.
 - Legibilidad: `defecto` compara cada letra dibujada con la ideal y `confunde` descarta las que parecen otra. Lo que no pasa el listón (`claridad`) no se enseña y se ofrece un parque.
 - `web/lector.json`: red pequeña que puntuaba si cada letra se lee. Era demasiado optimista y ya no decide. Se entrena con `herramientas/entrenar_lector.py`.
+- Barrios en diagonal (Eixample): `cuadricula` mide hacia dónde van las calles y el buscador prueba también esos ángulos. La web gira el mapa para que la palabra se lea recta.
+- `web/guia.html` y `web/guia.js`: guía en el móvil. Avisa de cada giro, de los puntos donde hay que dar la vuelta y repetir camino, y de si te has pasado. `node herramientas/prueba_guia.mjs` lo comprueba.
 - `marca/`: logo RYW.
 - `herramientas/preparar_osm.py`: descarta de OpenStreetMap lo que no se puede andar y prepara la red en cuadros de 8 km.
 - `.github/workflows/publicar.yml`: con cada cambio en `main`, descarga el mapa, prepara los datos y publica la web en la rama `gh-pages`.

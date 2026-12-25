@@ -8,6 +8,6 @@ for (const [k, t, kms] of [['cris', 'CRIS', [5.5, 6, 6.5]], ['contra', 'CONTRA',
   const R = M.red(q, [x - r, y - r, x + r, y + r]), f = [];
   for (const s of kms.flatMap(z => M.busca(R, t, x, y, z * 1000, { radio: 2000 }).map(s => ({ ...s, z }))).sort((a, b) => a.nota - b.nota)) if (f.length < 4 && f.every(z => Math.hypot(z.ruta[0][0] - s.ruta[0][0], z.ruta[0][1] - s.ruta[0][1]) > 60)) f.push(s);
   console.log(k, f.map(r => [Math.round(r.metros), r.med.toFixed(3), r.cl].join(' ')).join(' | ')); if (!f.length) continue;
-  o[k] = { texto: t, km: Math.round(f[0].z), rutas: f.map(s => ({ ruta: s.ruta, metros: Math.round(s.metros), leg: s.leg, peor: s.peor, alto: Math.round(s.alto), lejos: Math.round(s.lejos), calles: M.calles(R, s.aris).map(c => ({ n: c.n, m: Math.round(c.m) })), tipos: M.tipos(R, s.aris) })) };
+  o[k] = { texto: t, km: Math.round(f[0].z), rutas: f.map(s => ({ ruta: s.ruta, metros: Math.round(s.metros), leg: s.leg, peor: s.peor, alto: Math.round(s.alto), giro: s.giro, lejos: Math.round(s.lejos), calles: M.calles(R, s.aris).map(c => ({ n: c.n, m: Math.round(c.m) })), tipos: M.tipos(R, s.aris) })) };
 }
 fs.writeFileSync(W + 'ejemplos.json', '{\n' + Object.entries(o).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}');

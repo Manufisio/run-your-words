@@ -80,7 +80,7 @@ async function aviso(req, env) {
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(e.type) || s?.payment_status !== 'paid' || s.currency !== 'eur' || !(s.amount_total >= MIN * 100) || s.metadata?.campana !== 'run-your-words') return new Response('ok');
   const clave = 'enviado:' + s.id; if (await env.MAPAS.get(clave)) return new Response('ok');
   const crudo = await env.MAPAS.get('mapa:' + s.metadata.mapa), para = s.customer_details?.email; if (!crudo || !para) { console.log('sin mapa o correo', s.id); return new Response('ok'); }
-  const d = JSON.parse(crudo), c = Ciudades.de(d.ciudad) || Ciudades.LISTA[0], p = PALABRAS[d.palabra]; Motor.huso(c.epsg); const gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
+  const d = JSON.parse(crudo), c = Ciudades.de(d.ciudad) || Ciudades.LISTA[0], p = PALABRAS[d.palabra]; Motor.huso(c.epsg); const gpx = Motor.gpx(d.recorridos[0].ruta, 'CRIS contra el Cáncer: ' + p, Seguir.giros(d.recorridos[0].ruta).filter(q => q.u).map((q, i) => ({ x: q.x, y: q.y, n: 'Vuelta ' + (i + 1), d: 'Da la vuelta y vuelve por donde has venido' }))); let bin = ''; for (const b of new TextEncoder().encode(gpx)) bin += String.fromCharCode(b);
   const km = (d.recorridos[0].metros / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.CORREO_CLAVE, 'content-type': 'application/json', 'idempotency-key': s.id }, body: JSON.stringify({
     from: env.CORREO_DE, to: [para], subject: `Tu mapa para correr ${p}`,

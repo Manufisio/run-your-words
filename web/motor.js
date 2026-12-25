@@ -217,9 +217,21 @@
       if (!o.some(z => z.v === v && z.W === W)) o.push({ v, W, k: Math.round(W * 10), P, m, n: m.length / 3, pie: P[0][0] });
     } }); return o;
   }
+  // Grados de giro de más, sin contar medias vueltas: delata los garabatos, que casi no se separan de la letra ideal pero ensucian el dibujo.
+  const quiebros = p => { let s = 0, u = null; for (let i = 1; i < p.length; i++) { const x = p[i][0] - p[i - 1][0], y = p[i][1] - p[i - 1][1]; if (!x && !y) continue; const a = Math.atan2(y, x); if (u !== null) { const g = Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))) * 180 / Math.PI; if (g > 20 && g < 160) s += g; } u = a; } return s; };
+  // Quita las idas y vueltas de menos de 25 m: no son parte de ninguna letra y obligarían a dar media vuelta para nada.
+  function poda(r) { for (let i = 1; i < r.length - 1; i++) { let k = 0, d = 0; while (i - k - 1 >= 0 && i + k + 1 < r.length && r[i - k - 1][0] === r[i + k + 1][0] && r[i - k - 1][1] === r[i + k + 1][1]) { d += Math.hypot(r[i - k][0] - r[i - k - 1][0], r[i - k][1] - r[i - k - 1][1]); k++; } if (k && d < 25) { r.splice(i - k + 1, 2 * k); i = Math.max(0, i - k - 1); } } return r; }
   const TOPE = .3, c1 = 'NMÑWY';
   // Límites puestos mirando cientos de dibujos: 2 = se lee bien, 1 = se reconoce, 0 = no se enseña.
-  const claridad = (med, peor, giro, rara) => med <= .042 && peor <= .07 && giro <= 12 && !rara ? 2 : med <= (giro > 12 ? .04 : .05) && peor <= (giro > 12 ? .065 : .08) && !(rara && giro > 12) ? 1 : 0;
+  // rara: 1 = N o Y sin diagonales, que inclinadas se confunden; .5 = M o W cuadradas, que inclinadas se entienden si están muy bien hechas.
+  const claridad = (med, peor, giro, rara) => med <= .042 && peor <= .07 && giro <= 12 && !rara ? 2 : med <= (giro > 12 ? rara ? .035 : .04 : .05) && peor <= (giro > 12 ? rara ? .055 : .065 : .08) && !(rara === 1 && giro > 12) ? 1 : 0;
+  // Dirección de la cuadrícula del barrio, entre -45 y 45 grados, si la hay: la que reúne más metros de calle.
+  function cuadricula(R, cx, cy, rad) {
+    const H = new Float64Array(90); let T = 0;
+    for (const e of R.ar) for (let i = 1; i < e.p.length; i++) { const [a, b] = e.p[i - 1], [c, d] = e.p[i], l = Math.hypot(c - a, d - b); if (l < 15 || Math.hypot(a - cx, b - cy) > rad) continue; const g = ((Math.atan2(d - b, c - a) * 180 / Math.PI) % 90 + 90) % 90; H[Math.floor(g)] += l; T += l; }
+    let m = 0, k = 0; for (let i = 0; i < 90; i++) { let s = 0; for (let j = -3; j <= 3; j++) s += H[(i + j + 90) % 90]; if (s > m) { m = s; k = i; } }
+    return T && m / T > .3 ? { giro: k > 45 ? k - 89.5 : k + .5, parte: m / T } : null;
+  }
   function busca(R, texto, cx, cy, metros, opc = {}) {
     const C = R.campos || (R.campos = campos(R)), Q = opc.lector, aviso = opc.aviso || (() => { }), rad = opc.radio || 1500, { F, W: CW, H: CH, x0: X0, y0: Y0 } = C;
     if (!R.rejilla) { const g = 60, m = new Map(); for (let n = 0; n < R.nx.length; n++) { if (!R.ady[n].length) continue; const k = Math.floor(R.nx[n] / g) * 1e6 + Math.floor(R.ny[n] / g); (m.get(k) || m.set(k, []).get(k)).push(n); } R.rejilla = { g, m }; }
@@ -228,6 +240,8 @@
     const d = disena(texto), U = largoUnidad(d), filas = [], n = L.length;
     // 1) Barrido: en cada ángulo, tamaño y fila, el mejor reparto de letras sobre calles que existen.
     const giros = []; for (let g = -36; g <= 36; g += 4) giros.push(g);
+    // Barrios con la cuadrícula en diagonal, como el Eixample: se prueban también sus dos direcciones.
+    const cu = cuadricula(R, cx, cy, rad + 1000); if (cu && Math.abs(cu.giro) > 36) { const g = cu.giro, o = g - 90 * Math.sign(g); for (const z of [g, o]) for (const k of [-2, 0, 2]) if (Math.abs(z + k) <= 52) giros.push(z + k); }
     giros.forEach((g, gi) => { const th = g * Math.PI / 180, co = Math.cos(th), si = Math.sin(th); aviso(.4 * gi / giros.length);
       for (const f of [.84, .96, 1.1]) {
         const h = metros * f / U / 1.12, q = .1 * h, xm = rad + d.ancho * h / 2, nx = Math.floor(2 * xm / q), corte = CEL / h, bs = Math.floor(((th + 7 * Math.PI) % Math.PI) / Math.PI * NB) % NB;
@@ -258,10 +272,11 @@
         }
       } });
     filas.sort((a, b) => a.s - b.s); const el = [];
-    for (const c of filas) { if (el.every(e => Math.hypot(e.me - c.me, e.v - c.v) > .35 * c.h || Math.abs(e.g - c.g) > 7 || Math.abs(e.h - c.h) > .1 * c.h)) el.push(c); if (el.length >= (opc.n || 60)) break; }
+    for (const c of filas) { if (el.every(e => Math.hypot(e.me - c.me, e.v - c.v) > .35 * c.h || Math.abs(e.g - c.g) > 7 || Math.abs(e.h - c.h) > .1 * c.h)) el.push(c); if (el.length >= (opc.n || 150)) break; }
     // 2) Encaje real calle a calle. El lector elige la versión de cada letra que mejor se entiende.
-    const sal = [];
-    el.forEach((c, ci) => { aviso(.4 + .6 * ci / el.length);
+    const sal = []; let corta = false;
+    // Se encajan de 60 en 60, y solo se sigue si aún no ha salido ninguno que se lea.
+    el.forEach((c, ci) => { if (ci >= 60 && ci % 60 === 0 && sal.some(s => s.cl)) corta = true; if (corta) return; aviso(.4 + .6 * (ci < 60 ? ci / 120 : .5 + (ci - 60) / 180));
       const { h, th, v, t: tp } = c, co = Math.cos(th), si = Math.sin(th), q = .1 * h, aM = (x, y) => [cx + x * co - y * si, cy + x * si + y * co], deM = p => { const a = p[0] - cx, b = p[1] - cy; return [a * co + b * si, -a * si + b * co]; };
       const letras = c.pl.map((p, l) => { const cc = L[l].c, cs = [];
         op[cc].forEach(o => { for (let dx = -3; dx <= 3; dx++) for (let dy = -1; dy <= 1; dy++) { const x = p.x + dx * q, y = v + dy * q; let s = 0; for (let k = 0; k < o.n; k++) { const [X, Y] = aM(x + o.m[3 * k] * h, y + o.m[3 * k + 1] * h), a = Math.round((X - X0) / CEL), b = Math.round((Y - Y0) / CEL); if (a < 0 || b < 0 || a >= CW || b >= CH) { s = 1e9; break; } s += Math.min(TOPE, F[Math.floor(((o.m[3 * k + 2] + th + 7 * Math.PI) % Math.PI) / Math.PI * NB) % NB][b * CW + a] * CEL / h); } cs.push({ s: s / o.n + .006 * Math.abs(dx) + .012 * Math.abs(dy), o, x, y }); } });
@@ -270,8 +285,8 @@
           const P = paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1).map(t => aM(k.x + t[0] * h, k.y + t[1] * h)), r = encaja(R, R.rejilla, [P], h); if (!r || !r.ruta.length) continue;
           const id = r.ini + '-' + r.fin + '-' + r.ruta.length; if (res.some(z => z.id === id)) continue;
           const Z = r.ruta.map(deM), xs = Z.map(t => t[0]), a = Math.min(...xs), b = Math.max(...xs);
-          const i0 = Z[0], f0 = Z[Z.length - 1], df = defecto(paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1), Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h])); if (k.o.v && c1.includes(cc)) df.rara = 1; // formas sin diagonal (la N como un arco): se reconocen, pero no son claras
-          if (df.m < .16 && !confunde(cc, k.o.W, tp + (k.y - v) / h, Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h]), df.m)) res.push({ id, r, a, b, i0, f0, df, c: 10 * df.m + 90 * df.m * df.m }); }
+          const i0 = Z[0], f0 = Z[Z.length - 1], df = defecto(paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1), Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h])); if (k.o.v && c1.includes(cc)) df.rara = 'MW'.includes(cc) ? .5 : 1; // formas sin diagonal (la N como un arco): se reconocen, pero no son claras
+          const sucia = quiebros(Z) - quiebros(paseo(k.o.P, tp + (k.y - v) / h, !l, l === n - 1)); if (sucia < 1500 && df.m < .16 && !confunde(cc, k.o.W, tp + (k.y - v) / h, Z.map(z => [(z[0] - k.x) / h, (z[1] - k.y) / h]), df.m)) res.push({ id, r, a, b, i0, f0, df, c: 10 * df.m + 90 * df.m * df.m + .15 * Math.max(0, sucia - 300) / 1000 }); }
         return res; });
       if (letras.some(l => !l.length)) return;
       // Elegir una versión por letra, con hueco suficiente entre ellas y enlace recto.
@@ -284,8 +299,9 @@
         for (let l = 1; l < n; l++) { const j = m.t[l - 1], k = m.t[l], e = enlace(R, j.r.fin, k.r.ini, h); if (!e || e.des > .1) { veto.set(j.id + '|' + k.id, e ? 6 * e.des : 50); mal = true; if (vuelta < 4) break; if (!e) return; } aris.push(...e.aris, ...k.r.aris); }
         if (mal && vuelta < 4) continue;
         const ruta = []; for (const [e, s] of aris) { const E = R.ar[e], p = E.a === s ? E.p : [...E.p].reverse(); for (const x of p) { const u = ruta[ruta.length - 1]; if (!u || u[0] !== x[0] || u[1] !== x[1]) ruta.push(x); } }
+        poda(ruta);
         const me = largo(ruta), D2 = m.t.map(k => k.df.m), peor = Math.max(...D2), med = D2.reduce((a, b) => a + b) / n, g = Math.abs(c.g);
-        const cl = claridad(med, peor, g, m.t.some(k => k.df.rara)); sal.push({ ruta, aris, metros: me, alto: h, giro: c.g, med, peor0: peor, cl, leg: [.4, .9, 1][cl], peor: [.1, .5, 1][cl], lejos: c.lejos, th, nota: (cl === 2 ? 0 : .05) + med + .5 * peor + .03 * Math.max(0, g - 8) / 28 + .1 * Math.max(0, Math.abs(me / metros - 1) - .15) + .01 * c.lejos / rad }); return;
+        const cl = claridad(med, peor, g, Math.max(...m.t.map(k => k.df.rara || 0))); sal.push({ ruta, aris, metros: me, alto: h, giro: c.g, med, peor0: peor, cl, leg: [.4, .9, 1][cl], peor: [.1, .5, 1][cl], lejos: c.lejos, th, nota: (cl === 2 ? 0 : .05) + med + .5 * peor + .03 * Math.max(0, g - 8) / 28 + .1 * Math.max(0, Math.abs(me / metros - 1) - .15) + .01 * c.lejos / rad }); return;
       }
     });
     sal.sort((a, b) => a.nota - b.nota); const f = [];
@@ -353,13 +369,13 @@
     const M = A * ((1 - E2 / 4 - 3 * E2 ** 2 / 64 - 5 * E2 ** 3 / 256) * f - (3 * E2 / 8 + 3 * E2 ** 2 / 32 + 45 * E2 ** 3 / 1024) * Math.sin(2 * f) + (15 * E2 ** 2 / 256 + 45 * E2 ** 3 / 1024) * Math.sin(4 * f) - 35 * E2 ** 3 / 3072 * Math.sin(6 * f));
     return [5e5 + K0 * N * (a + (1 - T + C1) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C1 - 58 * EP) * a ** 5 / 120), NORTE0 + K0 * (M + N * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C1 + 4 * C1 ** 2) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C1 - 330 * EP) * a ** 6 / 720))];
   }
-  function gpx(ruta, nombre) {
+  function gpx(ruta, nombre, avisos = []) { // avisos: puntos [{x, y, n, d}] que algunos relojes anuncian al llegar
     const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), P = [];
     for (let i = 0; i < ruta.length; i++) { // un punto cada 20 m como mucho
       if (i) { const [a, b] = [ruta[i - 1], ruta[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let k = 1; k < n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
       P.push(ruta[i]);
     }
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Run Your Words (prototipo)" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>' + esc(nombre) + '</name></metadata>\n<trk><name>' + esc(nombre) + '</name><type>running</type><trkseg>\n' +
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Run Your Words (prototipo)" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>' + esc(nombre) + '</name></metadata>\n' + avisos.map(a => { const [o, l] = aLonLat(a.x, a.y); return `<wpt lat="${l.toFixed(6)}" lon="${o.toFixed(6)}"><name>${esc(a.n)}</name><desc>${esc(a.d)}</desc></wpt>\n`; }).join('') + '<trk><name>' + esc(nombre) + '</name><type>running</type><trkseg>\n' +
       P.map(p => { const [o, a] = aLonLat(...p); return `<trkpt lat="${a.toFixed(6)}" lon="${o.toFixed(6)}"></trkpt>`; }).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
   }
   const M = { huso, abierto, parte, disenaFrase, CUADRO, LETRAS, preparaLector, lee, limpia, disena, largoUnidad, red, busca, libre, tipos, calles, aLonLat, aUTM, gpx, largo };
