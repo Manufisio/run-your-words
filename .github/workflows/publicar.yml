@@ -41,7 +41,7 @@ jobs:
       - name: Mapas de cada ciudad
         run: python herramientas/preparar_ciudades.py ../previa "$CIUDAD" && du -sh web/datos/*
       - name: Página de CRIS y prueba del servidor de pagos
-        run: python herramientas/pagina_cris.py && node servidor/prueba.mjs && node herramientas/prueba_guia.mjs && node herramientas/publica.mjs
+        run: python herramientas/pagina_cris.py && node servidor/prueba.mjs && node herramientas/prueba_guia.mjs && node herramientas/prueba_trazo.mjs && node herramientas/publica.mjs
       - name: Publicar
         run: |
           RAMA=gh-pages; cd salida; if [ -n "$CIUDAD" ]; then RAMA=pruebas; cd datos; fi

@@ -2,7 +2,7 @@
 // Así la política de contenido puede prohibir cualquier código que no sea nuestro, y copiarlo cuesta más (no lo impide).
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { minify } from 'terser';
 const R = path.dirname(new URL(import.meta.url).pathname) + '/..', W = R + '/web', S = R + '/salida', AVISO = '/* (c) 2026 Run Your Words. Todos los derechos reservados. */';
-fs.rmSync(S, { recursive: true, force: true }); fs.cpSync(W, S, { recursive: true }); fs.rmSync(S + '/lector.json', { force: true });
+fs.rmSync(S, { recursive: true, force: true }); fs.cpSync(W, S, { recursive: true });
 const compacta = async t => (await minify(t, { compress: { passes: 2 }, mangle: true, format: { preamble: AVISO, comments: false } })).code;
 const js = fs.readdirSync(S).filter(f => f.endsWith('.js')); for (const f of js) fs.writeFileSync(`${S}/${f}`, await compacta(fs.readFileSync(`${S}/${f}`, 'utf8')));
 const v = createHash('sha256').update(js.map(f => fs.readFileSync(`${S}/${f}`)).join('')).digest('hex').slice(0, 8);

@@ -1,18 +1,14 @@
-// Calcula el recorrido fuera del hilo principal para no congelar la página.
-importScripts('motor.js');
+// Calcula recorridos fuera del hilo principal para no congelar la página. Se lanzan varios a la vez y cada uno hace una parte.
+importScripts('motor.js', 'trazo.js');
+let motor = null; const cuadros = new Map();
 onmessage = async ev => {
-  const { id, texto, x, y, metros, indice, datos, cerca } = ev.data, S = Motor.CUADRO, cuadros = new Map();
-  const trae = async r => {
-    const pide = [];
-    for (let i = Math.floor((x - r) / S); i <= (x + r) / S; i++) for (let j = Math.floor((y - r) / S); j <= (y + r) / S; j++) { const k = i + '_' + j; if (indice.includes(k) && !cuadros.has(k)) { cuadros.set(k, null); pide.push(fetch(datos + k + '.json').then(z => { if (!z.ok) throw Error('datos'); return z.json(); }).then(q => cuadros.set(k, { i, j, ...q }))); } }
-    await Promise.all(pide); return Motor.red([...cuadros.values()], [x - r, y - r, x + r, y + r]);
-  };
+  const { id, texto, x, y, metros, radio, parte, indice, datos } = ev.data, S = Motor.CUADRO;
   try {
-    const d = Motor.disena(texto), h = metros / Motor.largoUnidad(d) / 1.1, extra = d.ancho * h / 2 + 2 * h;
-    const prueba = async (radio, a, b, lejos) => { const R = await trae(Math.round(radio + extra)); return Motor.busca(R, texto, x, y, metros, { radio, aviso: p => postMessage({ id, avance: a + (b - a) * p, lejos }) }).map(k => ({ ruta: k.ruta, metros: k.metros, leg: k.leg, peor: k.peor, alto: k.alto, giro: k.giro, lejos: Math.round(k.lejos), calles: Motor.calles(R, k.aris), tipos: Motor.tipos(R, k.aris) })); };
-    let s = await prueba(1500, .05, cerca ? 1 : .5);
-    // Si cerca no hay calles para letras claras, se busca más lejos.
-    if (!s.length && !cerca) { const t = await prueba(2600, .5, 1, true), v = q => q.leg + q.peor - q.lejos / 12000; s = [...s, ...t].sort((a, b) => v(b) - v(a)); const f = []; for (const q of s) if (f.length < 4 && f.every(z => Math.hypot(z.ruta[0][0] - q.ruta[0][0], z.ruta[0][1] - q.ruta[0][1]) > 80)) f.push(q); s = f; }
-    postMessage({ id, rutas: s });
+    motor ??= Trazo.carga(await fetch('trazo.wasm').then(z => { if (!z.ok) throw Error('motor'); return z.arrayBuffer(); }));
+    const d = Motor.disena(texto), h = metros / Motor.largoUnidad(d), r = Math.round(radio + d.ancho * h / 2 + 2.2 * h), pide = [], q = [];
+    for (let i = Math.floor((x - r) / S); i <= (x + r) / S; i++) for (let j = Math.floor((y - r) / S); j <= (y + r) / S; j++) { const k = i + '_' + j; if (!indice.includes(k)) continue; if (!cuadros.has(k)) pide.push(fetch(datos + k + '.json').then(z => { if (!z.ok) throw Error('datos'); return z.json(); }).then(c => cuadros.set(k, { i, j, ...c }))); q.push(k); }
+    await Promise.all(pide);
+    const s = (await motor).busca(Motor.red(q.map(k => cuadros.get(k)), [x - r, y - r, x + r, y + r]), texto, x, y, metros, { radio, parte, tope: 40000, cuantos: 6, aviso: p => postMessage({ id, avance: p }) });
+    postMessage({ id, rutas: s.map(({ x: _, y: __, ...k }) => k) });
   } catch (e) { postMessage({ id, fallo: String(e.message || e) }); }
 };

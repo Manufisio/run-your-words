@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es https://data.geopf.fr https://basemap.nationalmap.gov; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es https://data.geopf.fr https://basemap.nationalmap.gov; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="letra.css">
 <style>
@@ -89,7 +89,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--linea);margin:0;disp
 <div id="cajaCris" hidden><span class="et">Qué quieres correr</span><div class="chips" id="chips"></div></div>
 <div id="cajaCiudad" hidden><label for="ciudad">Ciudad</label><select id="ciudad"></select></div>
 <div class="zona"><label for="zona">Barrio, municipio o calle</label><input type="text" id="zona" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista" value="Barrio de Salamanca"><div class="lista" id="lista" role="listbox" hidden></div><button class="yo" id="yo">Usar mi ubicación</button></div>
-<div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="false" data-m="libre">Parque o explanada</button><button aria-pressed="true" data-m="red">Calles y caminos</button></div><p class="pq">En un parque las letras salen perfectas. Por calles, solo en barrios de cuadrícula: si no se leen, no te las enseñamos.</p></div>
+<div><span class="et">Dónde vas a correr</span><div class="chips" id="modos"><button aria-pressed="true" data-m="red">Calles y caminos</button><button aria-pressed="false" data-m="libre">Campo o parque abierto</button></div><p class="pq">Por calles, las letras se adaptan a tu barrio y quedan como escritas a mano. Si no se leen, no te las enseñamos. En campo abierto salen más rectas, pero el terreno puede tener cuestas o taludes.</p></div>
 <div><label for="km">Distancia <output id="oKm" style="float:right"></output></label><input type="range" id="km" min="2" max="24" step="1" value="10"><p class="pq" id="consejo"></p></div>
 <div id="cajaLejos" hidden><label for="alcance">Hasta dónde te mueves para correr</label><select id="alcance"><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select></div>
 <div id="cajaGiro" hidden><label for="giro">Giro <output id="oGiro" style="float:right">0°</output></label><input type="range" id="giro" min="-90" max="90" step="5" value="0"><p class="pq">Si prefieres otro sitio, arrastra el mapa y pulsa «Dibujar en esta zona». En rojo, zonas bloqueadas: edificios, agua, cultivos o terreno privado. En verde, arbolado.</p></div>
@@ -301,10 +301,11 @@ function fiable(r) {
       if (t[0] > .1) { f += 2; pq.push('Los mapas no dicen si este terreno es público ni si está abierto.'); } if (t[3] > .03) { f++; pq.push('Pasa por una zona arbolada.'); } if (t[4] * r.metros > 15) { f += 2; pq.push('Cruza alguna calle o carretera.'); } if (!f) pq.push('Los mapas lo marcan como abierto al público.'); f = Math.max(f, 1); pq.push('No hemos revisado los árboles sueltos: mira la foto aérea.'); }
     else { if (r.sitio) pq.push('Es un parque o espacio público con nombre.'); else { f++; pq.push('No tiene nombre en el mapa: puede ser privado o estar vallado.'); }
       if (!(r.verde >= 0)) { f++; pq.push('Falta la foto aérea para revisar los árboles.'); } else if (r.verde < 8) pq.push(r.verde < 4 ? 'En la foto aérea se ve despejado.' : 'En la foto aérea se ve abierto, con arbustos sueltos.'); else { if (r.verde >= 12) f++; pq.push(r.verde >= 12 ? 'En la foto aérea hay arbustos o árboles sueltos que tendrás que rodear.' : 'En la foto aérea se ve algún arbusto suelto.'); } }
+    if (r.cuesta >= 0) { if (r.cuesta > 10) f++; pq.push(r.cuesta <= 5 ? 'Es casi llano.' : `Tiene cuestas de hasta el ${r.cuesta} %.`); } else { f = Math.max(f, 1); pq.push('No sabemos si tiene cuestas o taludes: míralo antes de ir.'); }
     if (r.alto < 40) { f++; pq.push(`Letras de ${Math.round(r.alto)} m, cerca del mínimo: con mala señal GPS pueden salir confusas.`); }
   } else { const l = lee(r)[0], b = r.tipos[1], z = r.tipos[2];
-    if (l === 'C') { f += 2; pq.push('Estas calles no dan para letras claras.'); } else pq.push(lee(r) + '.'); if (lee(r) === 'Se reconoce') { f++; pq.push('Sale inclinada o con alguna letra simplificada.'); }
-    if (b > 49) { f += b > 400 ? 2 : 1; pq.push(`${k(b)} van por carretera sin datos de acera.`); } else pq.push('Todo va por calles, paseos o caminos a pie.'); if (z > r.metros * .4) { f++; pq.push(`${k(z)} son sendas o caminos, con peor información.`); } }
+    if (l === 'C') { f += 2; pq.push('Estas calles no dan para letras claras.'); } else pq.push(lee(r) + '.'); if (lee(r) === 'Se reconoce') { f++; pq.push('Alguna letra queda irregular, como escrita a mano.'); }
+    if (b > 49) { f += b > 400 ? 2 : b > 150 ? 1 : 0; pq.push(`${k(b)} van por carretera sin datos de acera.`); } else pq.push('Todo va por calles, paseos o caminos a pie.'); if (z > r.metros * .4) { f++; pq.push(`${k(z)} son sendas o caminos, con peor información.`); } }
   const n = f > 1 ? 'baja' : f ? 'media' : 'alta'; return { n, t: 'Fiabilidad ' + n, pq };
 }
 function cartel(n, t, p, b = []) { $('fia').hidden = !n; if (!n) return; $('fia').dataset.n = n; $('fiaT').textContent = t; $('fiaP').textContent = p; $('fiaB').replaceChildren(...b.map(([x, f]) => { const q = document.createElement('button'); q.textContent = x; q.onclick = f; return q; })); }
@@ -315,7 +316,7 @@ function avisa() { const r = rutas[sel]; if (!r) return;
   if (r.mano) b.push(['Buscar un sitio válido cerca', aAuto]);
   else if (modo === 'libre' && r.lejos > 3000 && +v.min < +v.value) { const c = cabe(palabraRuta, +v.value - .5, .6 * r.lejos); if (c) b.push([`Más cerca: ${kmTxt(c.km)} de carrera, a ${nf(c.q.d / 1000, 1)} km`, () => fijaKm(c.km)]); }
   cartel(q.n, q.t, nota + q.pq.join(' '), b);
-  if (modo === 'libre') { const n = tapado() ? 0 : cruces(r.ruta); if (r.sitio !== undefined && r.lejos) av.push(`${r.sitio || 'Espacio abierto sin nombre'}, a ${nf(r.lejos / 1000, 1)} km de ${zona.yo ? 'ti' : 'donde pediste'}.`); av.push(`Letras de ${Math.round(r.alto)} m. Ocupa un cuadrado de unos ${Math.ceil(r.lado / 10) * 10} m.`); if (!tapado() && q.n !== 'no') av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa. Los mapas no saben de cuestas, obras ni horarios.'); }
+  if (modo === 'libre') { const n = tapado() ? 0 : cruces(r.ruta); if (r.sitio !== undefined && r.lejos) av.push(`${r.sitio || 'Espacio abierto sin nombre'}, a ${nf(r.lejos / 1000, 1)} km de ${zona.yo ? 'ti' : 'donde pediste'}.`); av.push(`Letras de ${Math.round(r.alto)} m. Ocupa un cuadrado de unos ${Math.ceil(r.lado / 10) * 10} m.`); if (!tapado() && q.n !== 'no') av.push(n < 0 ? 'Comprobando si cruza alguna calle…' : n ? `Ojo: cruza ${n} ${n === 1 ? 'calle o carretera' : 'calles o carreteras'}. Muévelo.` : 'No cruza ninguna calle del mapa. Los mapas no saben de obras ni horarios.'); }
   else { const c = r.calles.find(c => c.n !== 'Camino sin nombre'), [a, , z] = r.tipos, k = m => nf(m / 1000, 1) + ' km'; if (c && !tapado()) av.push('Sales de ' + titulo(c.n) + '.'); if (tapado() && r.lejos <= 1500) av.push(`Queda a menos de ${nf(Math.max(.5, Math.ceil(r.lejos / 500) / 2), 1)} km del punto que has elegido.`); if (r.lejos > 1500) av.push(`Está a ${nf(r.lejos / 1000, 1)} km de donde pediste: más cerca no hay calles para letras claras.`); av.push(`A pie: ${k(a)} por calles` + (z > 49 ? ` y ${k(z)} por paseos, sendas o caminos.` : '.')); }
   if (!tapado()) { const n = vueltas(r).length; if (n) av.push(`En ${n} ${n === 1 ? 'punto (círculo amarillo) das' : 'puntos (círculos amarillos) das'} la vuelta y repites camino para terminar la letra. La guía del móvil te lo dice con voz; el reloj puede que no.`); if (Math.abs(V.g) > .2) av.push('Las calles van en diagonal: hemos girado el mapa para que la palabra se lea recta. En Strava saldrá inclinada, y puedes girar la foto.'); }
   $('aviso').textContent = av.join(' '); candado(); }
@@ -331,9 +332,9 @@ function noCabe(T, km) {
 const titulo = s => s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|El|Los|Y)(?= )/g, m => m.toLowerCase());
 function consejo() {
   const T = Motor.limpia($('palabra').value), n = T.replace(/ /g, '').length; if (!n) { $('consejo').textContent = 'Usa letras, números o la Ñ. Otros alfabetos todavía no se pueden dibujar.'; return; }
-  const calle = Math.max(2, Math.round(Motor.largoUnidad(Motor.disena(T)) * .31)), larga = calle > 24 || T.split(' ').length > 2; $('modos').querySelector('[data-m=red]').disabled = larga; if (larga && modo === 'red') ponModo('libre');
+  const calle = Math.max(2, Math.round(Motor.largoUnidad(Motor.disena(T)) * .31)), larga = calle > 26 || T.split(' ').length > 2; $('modos').querySelector('[data-m=red]').disabled = larga; if (larga && modo === 'red') ponModo('libre');
   const A = Motor.abierto(T), libre = modo === 'libre', km = libre ? Math.max(1, Math.round(A.U * LETRA / 500) / 2) : calle, k = $('km'), q = T.includes(' ') ? 'esta frase' : 'esta palabra';
-  const min = libre ? Math.max(1, Math.ceil(A.U * 36 / 500) / 2) : Math.max(2, Math.round(calle * .85)), max = libre ? Math.max(min + 1, Math.min(24, Math.ceil(A.U * .12))) : 24;
+  const min = libre ? Math.max(1, Math.ceil(A.U * 36 / 500) / 2) : Math.max(2, Math.round(calle * .7)), max = libre ? Math.max(min + 1, Math.min(24, Math.ceil(A.U * .12))) : 24;
   k.min = min; k.max = max; k.step = libre ? .5 : 1; k.value = deseo ?? km; const v = +k.value; $('oKm').textContent = kmTxt(v);
   $('consejo').textContent = (deseo !== null && deseo < min ? `Pedías ${kmTxt(deseo)}, pero ${q} necesita más. ` : deseo !== null && deseo > max ? `Pedías ${kmTxt(deseo)}, pero ${q} no da para tanto ${libre ? 'en un parque' : 'por calles'}. ` : '') + `Para ${q}, mínimo ${kmTxt(min)} ${libre ? 'en parque' : 'por calles'} y máximo ${kmTxt(max)}. Con menos, el GPS no dibuja letras que se lean. ` + (libre ? `Con ${kmTxt(v)}, letras de ${Math.round(v * 1000 / A.U)} m en un cuadrado de unos ${Math.ceil(v * 1000 / A.U * A.lado / 10) * 10} m.` + (larga ? ' Por calles pediría más de 20 km.' : '') : 'Los kilómetros reales pueden variar un poco.');
 }
@@ -341,7 +342,7 @@ function consejo() {
 // Si falta muy poco, encoge el dibujo hasta un 10 % para que entre (f), sin bajar de letras de 36 m.
 function sitios(T, metros, g, max = +$('alcance').value * 1000) {
   const A = Motor.abierto(T), t = g * Math.PI / 180, medio = metros / A.U * A.lado / 2 * (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t))), fm = Math.min(1, Math.max(.9, 36 * A.U / metros)), o = [];
-  for (const [x, y, m, n, v = -1] of huecos) { const f = Math.min(1, (m - 5) / medio); if (f < fm) continue; const d = Math.hypot(x - zona.x, y - zona.y); if (d <= max) o.push({ x, y, n, d, v, f, p: d + (n ? 0 : 1500) + (v < 0 ? 1500 : v * 60) + (1 - f) * 8000 }); }
+  for (const [x, y, m, n, v = -1, c = -1] of huecos) { const f = Math.min(1, (m - 5) / medio); if (f < fm) continue; const d = Math.hypot(x - zona.x, y - zona.y); if (d <= max) o.push({ x, y, n, d, v, c, f, p: (c < 0 ? 800 : c > 6 ? (c - 6) * 200 : 0) + d + (n ? 0 : 1500) + (v < 0 ? 1500 : v * 60) + (1 - f) * 8000 }); }
   o.sort((a, b) => a.p - b.p); const f = []; for (const q of o) { if (f.length >= 4) break; if (f.filter(z => z.n && z.n === q.n).length < 1) f.push(q); } return f;
 }
 function cargando(t, a) { $('carga').hidden = !t; if (t) { $('cargaT').textContent = t; $('carga').querySelector('i').style.width = a * 100 + '%'; } $('dibuja').disabled = !!t && a < 1; }
@@ -360,20 +361,27 @@ function sinSalida(T) {
   nada('En tu zona no es posible', (l ? `Hemos probado con ${l.slice(0, -1).join(', ')} y ${l[l.length - 1]} km, y` : `Con ${kmTxt(v)},`) + ` las calles no dan letras que se lean a menos de 3 km de ${zona.yo ? 'ti' : zona.n}.` + (p ? '' : ` Tampoco cabe en un parque a menos de ${$('alcance').value} km.`) + (b.length ? ' Puedes hacer esto:' : ' Prueba con un texto más corto o con otro barrio.'), b);
 }
 function calcula(cambio) {
-  if (cambio !== true) { nota = ''; cola = null; if (!elegido && modo === 'red') { ponModo('libre'); consejo(); } }
+  if (cambio !== true) { nota = ''; cola = null; }
   const texto = Motor.limpia($('palabra').value); if (!texto) { $('consejo').textContent = 'Escribe al menos una letra o un número.'; $('palabra').focus(); return; }
   if (!cubre(zona.x, zona.y)) { cargando(''); return nada('Zona sin cubrir', `De momento solo hay mapas de: ${Ciudades.LISTA.filter(c => c.publicada || c === CIU).map(c => c.nombre).join(', ')}. Elige allí un barrio o una calle.`, []); }
   if (modo === 'libre') {
     ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; const m = $('km').value * 1000, g = +$('giro').value, antes = sel, mk = (x, y, e, f = 1) => ({ ...Motor.libre(texto, x, y, m * f, g), libre: texto, ...e });
-    const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa', mano: true })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d), verde: q.v }, q.f));
-    if (!l.length) { if (!elegido && !$('modos').querySelector('[data-m=red]').disabled) { nota = 'Cerca no hay un parque donde quepa, así que te lo hemos puesto por calles. '; ponModo('red'); deseo = null; consejo(); return calcula(true); } return noCabe(texto, m / 1000); }
+    const l = zona.manual ? [mk(zona.x, zona.y, { sitio: 'Sitio elegido en el mapa', mano: true })] : sitios(texto, m, g).map(q => mk(q.x, q.y, { sitio: q.n, lejos: Math.round(q.d), verde: q.v, cuesta: q.c }, q.f));
+    if (!l.length) return noCabe(texto, m / 1000);
     rutas = l; sel = palabraRuta === texto && antes < l.length ? antes : 0; palabraRuta = texto; guarda(); muestra(false); return; }
-  const id = ++pedido; tr?.terminate(); tr = new Worker('trabajador.js'); cargando('Buscando calles para «' + texto + '»…', .05);
-  tr.onerror = () => { cargando(''); $('dibuja').disabled = false; $('aviso').textContent = 'No se pudo calcular. Recarga la página y vuelve a probar.'; };
-  tr.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.avance) return cargando(cola ? `Probando con ${kmTxt(deseo)}. Puede tardar un par de minutos…` : m.lejos ? 'Cerca no se lee bien. Busco un poco más lejos…' : 'Buscando calles para «' + texto + '»…', Math.min(.99, m.avance));
-    cargando(''); $('dibuja').disabled = false; if (m.fallo) { $('aviso').textContent = 'No se pudieron cargar las calles. Vuelve a probar.'; return; } if (!m.rutas.length && cola?.quedan.length) return siguiente(); if (!m.rutas.length && !nota) { ponModo('libre'); const d = deseo; deseo = null; consejo(); if (sitios(texto, $('km').value * 1000, 0)[0]) { nota = `Por las calles de ${zona.yo ? 'tu zona' : zona.n} no salen letras que se lean, así que te lo hemos puesto en un parque. `; elegido = ''; return calcula(true); } ponModo('red'); deseo = d; consejo(); } if (!m.rutas.length) return sinSalida(texto); cola = null;
-    rutas = m.rutas; sel = 0; palabraRuta = texto; guarda(); muestra(true); };
-  tr.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros: $('km').value * 1000, cerca: !!cola, indice, datos: DAT });
+  const id = ++pedido, n = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); tr?.terminate(); const eq = Array.from({ length: n }, () => new Worker('trabajador.js')); tr = { terminate: () => eq.forEach(w => w.terminate()) };
+  const km = $('km').value, metros = km * 1000, que = () => cola ? `Probando con ${kmTxt(+km)}…` : `Buscando calles para «${texto}»…`; cargando(que(), .03);
+  const falla = t => { if (id !== pedido) return; tr.terminate(); cargando(''); $('dibuja').disabled = false; $('aviso').textContent = t; };
+  // Cada hilo prueba unos ángulos y tamaños. Primero cerca; si no sale nada que se lea bien, más lejos.
+  const ronda = (radio, a, b, t) => new Promise(ok => { const av = new Array(n).fill(0), todo = []; let faltan = n; eq.forEach((w, i) => { w.onerror = () => falla('No se pudo calcular. Recarga la página y vuelve a probar.');
+    w.onmessage = ({ data: m }) => { if (m.id !== pedido) return; if (m.fallo) return falla('No se pudieron cargar las calles. Vuelve a probar.'); if (m.avance) { av[i] = Math.min(1, m.avance); return cargando(t, a + (b - a) * av.reduce((x, y) => x + y) / n); } todo.push(...m.rutas); if (!--faltan) ok(todo); };
+    w.postMessage({ id, texto, x: Math.round(zona.x), y: Math.round(zona.y), metros, radio, parte: [i, n], indice, datos: DAT }); }); });
+  (async () => {
+    let s = await ronda(1500, .03, .4, que()); if (!s.some(r => r.cl > 1)) s = [...s, ...await ronda(2800, .4, .99, cola ? que() : 'Cerca no se lee bien. Busco un poco más lejos…')]; if (id !== pedido) return; tr.terminate();
+    s.sort((a, b) => a.nota - b.nota); const f = [], c = r => { let x = 0, y = 0; for (const p of r.ruta) { x += p[0]; y += p[1]; } return [x / r.ruta.length, y / r.ruta.length]; }; for (const r of s) { r.c = c(r); if (f.length < 4 && f.every(z => Math.hypot(z.c[0] - r.c[0], z.c[1] - r.c[1]) > .5 * r.alto)) f.push(r); }
+    cargando(''); $('dibuja').disabled = false; if (!f.length) return cola?.quedan.length ? siguiente() : sinSalida(texto); cola = null;
+    rutas = f; sel = 0; palabraRuta = texto; guarda(); muestra(true);
+  })();
 }
 const guarda = () => est[vista === 'cris' ? 'cris' : 'mensaje'] = { rutas, sel, palabraRuta, zona, palabra: $('palabra').value, km: $('km').value, zt: $('zona').value, modo };
 function pon(e) { ponModo(e.modo || 'red'); rutas = e.rutas; sel = 0; palabraRuta = e.palabraRuta; zona = e.zona; $('palabra').value = e.palabra; $('km').value = e.km; $('zona').value = e.zt; $('aviso').textContent = ''; chips(); const q = deseo; deseo = +e.km; consejo(); deseo = q; muestra(false); }
