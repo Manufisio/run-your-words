@@ -21,7 +21,7 @@ def baja(u):
 CUAL = None
 def prueba(a, b, c, d):
     for i, u in enumerate(formas(a, b, c, d)):
-        try: z = baja(u); print('forma', i, z.shape, z.min(), z.max(), flush=True); return i
+        try: z = baja(u); print('forma', i, z.shape, z.min(), z.max(), 'enteras' if (z == np.rint(z)).all() else 'con decimales', flush=True); return i
         except Exception as e: print('forma', i, 'no:', str(e)[:300], flush=True)
 def mide(e):
     x, y, m = e[:3]; k = f'{x}_{y}_{m}'
@@ -30,8 +30,9 @@ def mide(e):
         try:
             h = baja(formas(x - m - 5, y - m - 5, x + m + 5, y + m + 5)[CUAL])
             if (h < -50).any() or min(h.shape) < 5: return k, [-1, 0]
-            h = cv2.GaussianBlur(h, (3, 3), 0); gy, gx = np.gradient(h, 5); p = np.hypot(gx, gy)[1:-1, 1:-1] * 100
-            return k, [round(float(np.percentile(p, 95))), round(100 * float((p > 22).mean()), 1)] # cuesta habitual y % de terreno con talud
+            # Las altitudes llegan redondeadas al metro: sin suavizar, cada escalón de redondeo parecería un talud del 20 %.
+            s = lambda v: np.hypot(*np.gradient(cv2.GaussianBlur(h, (0, 0), v), 5))[1:-1, 1:-1] * 100
+            return k, [round(float(np.percentile(s(3), 95))), round(100 * float((s(1.6) > 18).mean()), 1)] # cuesta habitual y % de terreno con talud
         except Exception: time.sleep(1.5 * (i + 1))
     return k, [-1, 0]
 if E: x, y, m = E[len(E) // 2][:3]; CUAL = prueba(x - 100, y - 100, x + 100, y + 100)
@@ -40,4 +41,5 @@ with ThreadPoolExecutor(4) as p: R = list(p.map(mide, E))
 S = [[*e[:4], e[4] if len(e) > 4 else -1, c] for e, (_, (c, t)) in zip(E, R) if c < 0 or (c <= 12 and t <= 1)]
 open(f'{D}/explanadas.json', 'w').write('[\n' + ',\n'.join(json.dumps(s, ensure_ascii=False, separators=(',', ':')) for s in S) + '\n]')
 json.dump({k: v for k, v in R if v[0] >= 0}, open(f'{D}/pendiente.json', 'w'), separators=(',', ':'))
-c = np.array([v[0] for _, v in R]); print('medidos', len(E), 'sin dato', int((c < 0).sum()), 'mediana', float(np.median(c[c >= 0])) if (c >= 0).any() else '-', 'descartados por cuestas', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')
+c = np.array([v[0] for _, v in R]); for e, (_, v) in sorted(zip(E, R), key=lambda q: -q[0][2])[:14]: print('  ', e[2], e[3], v)
+print('medidos', len(E), 'sin dato', int((c < 0).sum()), 'mediana', float(np.median(c[c >= 0])) if (c >= 0).any() else '-', 'descartados por cuestas', len(E) - len(S), 'quedan', len(S), 'grandes', sum(s[2] >= 130 for s in S), round(time.time() - t0), 's')
