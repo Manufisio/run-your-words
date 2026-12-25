@@ -447,7 +447,7 @@ function ve(primera) {
   const h = CAMPANA || location.hash.slice(1), n = ['mensaje', 'cris', 'empresas'].includes(h) ? h : 'mensaje'; if (n !== vista || primera) { if (!primera && vista !== 'empresas') guarda(); vista = n; }
   document.querySelectorAll('[data-v]').forEach(s => s.hidden = s.dataset.v !== n); document.querySelectorAll('header nav a').forEach(a => a.hash === '#' + n ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('taller').hidden = n === 'empresas'; $('cajaCris').hidden = n !== 'cris'; candado(); $('cajaPalabra').hidden = $('precio').hidden = n === 'cris';
-  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else if (CIU.ejemplos) pon(deEj('casate', 'CÁSATE')); else { $('palabra').value = 'CÁSATE'; $('zona').value = zona.n; ponModo('red'); consejo(); calcula(); } }
+  if (n !== 'empresas' && EJ.cris) { ++pedido; tr?.terminate(); cargando(''); $('dibuja').disabled = false; if (est[n]) pon(est[n]); else if (n === 'cris') empiezaCris(); else if (CIU.ejemplos) pon(deEj('casate', 'CÁSATE')); else { $('palabra').value = 'HOLA'; $('zona').value = zona.n; ponModo('red'); consejo(); calcula(); } }
   if (!primera) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => ve());
